@@ -1,0 +1,232 @@
+---
+/**
+ * La fiche complète d'un projet, en HTML simple.
+ * C'est la même information que la fiche qui s'ouvrira sous une lampe du mur.
+ */
+import { Image } from 'astro:assets';
+import { getEntries, render } from 'astro:content';
+import { MATURITES } from '../lib/maturite';
+import { mois, type Projet } from '../lib/contenu';
+import Empreintes from './Empreintes.astro';
+
+interface Props {
+  projet: Projet;
+}
+const { projet } = Astro.props;
+const d = projet.data;
+const maturite = MATURITES[d.maturite];
+const equipe = await getEntries(d.equipe);
+const aDesCoulisses = Boolean(projet.body?.trim());
+const { Content } = await render(projet);
+const idTitre = `titre-${projet.id}`;
+---
+
+<article
+  class:list={['carte', `ambiance-${d.ambiance}`, { sommeil: d.maturite === 'sommeil' }]}
+  id={`projet-${projet.id}`}
+  aria-labelledby={idTitre}
+>
+  <header>
+    <p class="label numero">{d.numero}</p>
+    <h3 id={idTitre}>{d.titre}</h3>
+  </header>
+
+  <p class="maturite">
+    <Empreintes n={maturite.empreintes} />
+    <span>
+      <strong>{maturite.nom}</strong>
+      <span class="sens">: {maturite.sens}</span>
+    </span>
+  </p>
+
+  {d.image && <Image src={d.image} alt={d.image_alt ?? ''} widths={[400, 800]} sizes="(max-width: 40rem) 100vw, 400px" class="visuel" />}
+
+  <p class="resume">{d.resume}</p>
+
+  <dl class="meta">
+    {
+      d.technos.length > 0 && (
+        <div>
+          <dt>Avec</dt>
+          <dd>
+            <ul class="tags" role="list">
+              {d.technos.map((t) => (
+                <li class="tag">{t}</li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+      )
+    }
+    {
+      equipe.length > 0 && (
+        <div>
+          <dt>Par</dt>
+          <dd>
+            <ul class="noms" role="list">
+              {equipe.map((p) => (
+                <li>
+                  <a href={`#personne-${p.id}`}>{p.data.prenom}</a>
+                </li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+      )
+    }
+    <div>
+      <dt>Depuis</dt>
+      <dd>
+        <time datetime={d.debut.toISOString().slice(0, 10)}>{mois(d.debut)}</time>
+        · nouvelles en <time datetime={d.mise_a_jour.toISOString().slice(0, 10)}>{mois(d.mise_a_jour)}</time>
+      </dd>
+    </div>
+  </dl>
+
+  {
+    d.liens.length > 0 && (
+      <ul class="liens" role="list">
+        {d.liens.map((l) => (
+          <li>
+            <a href={l.url} rel="noopener">
+              {l.label}
+              <span class="sr-only"> : {d.titre}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  {
+    aDesCoulisses && (
+      <details class="coulisses">
+        <summary>
+          Les coulisses<span class="sr-only"> de {d.titre}</span>
+        </summary>
+        <div class="texte">
+          <Content />
+        </div>
+      </details>
+    )
+  }
+</article>
+
+<style>
+  .carte {
+    --ambiance: var(--lime);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    height: 100%;
+    padding: var(--space-6);
+    background: var(--surface-raised);
+    border-radius: var(--radius-lg);
+    border-top: 6px solid var(--ambiance);
+  }
+  .ambiance-corail {
+    --ambiance: var(--corail);
+  }
+  .ambiance-lagon {
+    --ambiance: var(--lagon);
+  }
+
+  /* Sommeil : estompé, sans perdre en lisibilité (les textes gardent leurs contrastes). */
+  .sommeil {
+    background: transparent;
+    border: 2px dashed var(--line);
+    border-top-width: 6px;
+  }
+  .sommeil .visuel {
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+
+  header {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--space-1);
+  }
+  h3 {
+    margin: 0;
+  }
+  .numero {
+    margin: 0;
+    color: var(--ink-muted);
+  }
+  .maturite {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .sens {
+    color: var(--ink-muted);
+  }
+  .visuel {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-sm);
+  }
+  .resume {
+    margin: 0;
+    font-size: 1.1875rem;
+    line-height: 1.75rem;
+  }
+  .meta {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .meta > div {
+    display: grid;
+    grid-template-columns: 4.5rem 1fr;
+    align-items: baseline;
+  }
+  .meta dt {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .meta dd {
+    margin: 0;
+  }
+  .noms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+  }
+  .liens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: auto;
+  }
+  .liens a {
+    display: inline-block;
+    padding: var(--space-2) var(--space-4);
+    border: 2px solid var(--lime-ink);
+    border-radius: var(--radius-pill);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .liens a:hover {
+    background: var(--lime);
+    border-color: var(--lime);
+    color: var(--on-color);
+  }
+  .coulisses summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--lime-ink);
+  }
+  .texte {
+    color: var(--ink-muted);
+  }
+  .texte :global(strong) {
+    color: var(--ink);
+  }
+</style>

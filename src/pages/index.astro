@@ -1,0 +1,201 @@
+---
+/**
+ * La page unique du site.
+ *
+ * Étape 1 : la vue liste, complète et accessible. Le mur viendra plus tard
+ * se poser par-dessus, sans rien retirer de ce HTML.
+ */
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Lockup from '../../brand/logo/tarente-lockup.svg';
+import CarteProjet from '../components/CarteProjet.astro';
+import CartePersonne from '../components/CartePersonne.astro';
+import Filtres from '../components/Filtres.astro';
+import LegendeMaturite from '../components/LegendeMaturite.astro';
+import { SITE } from '../config';
+import { chargerEquipe, chargerProjets, projetsDe, slug, texte, toutesLesTechnos } from '../lib/contenu';
+
+const projets = await chargerProjets();
+const equipe = await chargerEquipe();
+const intro = await texte('intro');
+const { Content: Intro } = await render(intro);
+
+const technos = toutesLesTechnos(projets);
+const maturites = [...new Set(projets.map((p) => p.data.maturite))];
+const mailto = `mailto:${SITE.courriel}?subject=${encodeURIComponent('Je veux rejoindre la colonie')}`;
+---
+
+<Base>
+  <a class="evitement" href="#projets">Aller aux projets</a>
+
+  <header class="entete">
+    <a href="#" class="logo" aria-label="Tarente, retour en haut de la page">
+      <Lockup height="48" width="160" aria-hidden="true" />
+    </a>
+    <p class="signature">{SITE.signature}</p>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="titre-intro">
+      <h1 id="titre-intro">{intro.data.titre ?? SITE.nom}</h1>
+      <div class="accroche"><Intro /></div>
+    </section>
+
+    <section id="projets" aria-labelledby="titre-projets">
+      <h2 id="titre-projets">Les projets</h2>
+      <div class="outils">
+        <Filtres technos={technos} maturites={maturites} total={projets.length} />
+        <LegendeMaturite />
+      </div>
+      <ul class="grille" role="list">
+        {
+          projets.map((p) => (
+            <li data-carte-projet data-maturite={p.data.maturite} data-technos={p.data.technos.map(slug).join(' ')}>
+              <CarteProjet projet={p} />
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section id="colonie" aria-labelledby="titre-colonie">
+      <h2 id="titre-colonie">La colonie</h2>
+      <p class="chapo">Les gens qui font Tarente. On signe ensemble, et on se nomme.</p>
+      <ul class="grille" role="list">
+        {
+          equipe.map((personne) => (
+            <li>
+              <CartePersonne personne={personne} projets={projetsDe(personne, projets)} />
+            </li>
+          ))
+        }
+        <li>
+          <a class="place-libre" href="#rejoindre">
+            <span class="et-toi">Et toi ?</span>
+            <span>Il reste une place sur le mur.</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section id="rejoindre" class="rejoindre" aria-labelledby="titre-rejoindre">
+      <h2 id="titre-rejoindre">Rejoins la colonie</h2>
+      <p>
+        Une idée en tête ? Viens, on s'y accroche ensemble. Tarente est une association : tu peux y adhérer, y
+        créer avec nous, ou juste venir voir comment on bosse.
+      </p>
+      <a class="bouton" href={mailto}>Écris-nous à {SITE.courriel}</a>
+    </section>
+  </main>
+
+  <footer class="pied">
+    <p>
+      Tarente — association loi 1901{SITE.rna && <> · RNA {SITE.rna}</>}
+    </p>
+    <ul role="list" aria-label="Tarente ailleurs">
+      {
+        SITE.reseaux.map((r) => (
+          <li>
+            <a href={r.url} rel="noopener me">
+              {r.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <p>Site sans cookie. 🦎</p>
+  </footer>
+</Base>
+
+<style>
+  .entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-6);
+    padding: var(--space-6) 0;
+  }
+  .logo {
+    display: inline-flex;
+    color: var(--lime);
+    border-radius: var(--radius-sm);
+  }
+  .signature {
+    margin: 0;
+    color: var(--ink-muted);
+  }
+
+  .intro {
+    padding: var(--space-12) 0;
+  }
+  .accroche {
+    max-width: 38rem;
+    font-size: 1.1875rem;
+    line-height: 1.75rem;
+  }
+
+  section + section {
+    margin-top: var(--space-12);
+  }
+  .outils {
+    display: grid;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+  .chapo {
+    margin-top: 0;
+    color: var(--ink-muted);
+  }
+  .grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-6);
+  }
+
+  .place-libre {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-2);
+    height: 100%;
+    min-height: 8rem;
+    padding: var(--space-6);
+    border: 2px dashed var(--lime-ink);
+    border-radius: var(--radius-lg);
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .et-toi {
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    font-weight: 600;
+    color: var(--lime-ink);
+  }
+
+  .rejoindre {
+    padding: var(--space-12) var(--space-6);
+    background: var(--surface-raised);
+    border-radius: var(--radius-lg);
+  }
+  .rejoindre p {
+    max-width: 38rem;
+  }
+
+  .pied {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-top: var(--space-12);
+    padding: var(--space-6) 0 var(--space-12);
+    border-top: 1px solid var(--line);
+    color: var(--ink-muted);
+  }
+  .pied p {
+    margin: 0;
+  }
+  .pied ul {
+    display: flex;
+    gap: var(--space-4);
+  }
+</style>

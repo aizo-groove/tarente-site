@@ -1,0 +1,36 @@
+/* Tarente — variables de la charte (générées depuis tokens.json). Thème Nuit par défaut (thème principal de la marque), Jour via [data-theme="jour"] sur <html>. */
+:root {
+  --surface: #0E1411;
+  --surface-raised: #18211C;
+  --ink: #F1EEE4;
+  --ink-muted: #9AA69E;
+  --line: #2A352F;
+  --lime: #A3E635;
+  --lime-ink: #A3E635;
+  --on-color: #0E1411;
+  --corail: #FF6B4A;
+  --corail-ink: #FF8A6E;
+  --lagon: #2EB8E6;
+  --lagon-ink: #5CCBF0;
+  --focus-ring: var(--lime-ink);
+  --font-display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-12: 48px;
+  --radius-sm: 8px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+}
+:root[data-theme="jour"] {
+  --surface: #F6F2E9;
+  --surface-raised: #FFFFFF;
+  --ink: #141A16;
+  --ink-muted: #56615A;
+  --line: #DCD5C6;
+  --lime-ink: #3D7A12;
+  --corail-ink: #C2401F;
+  --lagon-ink: #0B6E94;
+}

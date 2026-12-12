@@ -1,0 +1,65 @@
+---
+/** Légende de l'échelle de maturité, ouverte en un clic (sans JavaScript). */
+import { MATURITES, ORDRE_MATURITES } from '../lib/maturite';
+import Empreintes from './Empreintes.astro';
+---
+
+<details class="legende">
+  <summary>Œuf, Éclosion, Mue… ça veut dire quoi ?</summary>
+  <p>Chaque projet grandit comme une tarente. Voici les six étapes.</p>
+  <dl>
+    {
+      ORDRE_MATURITES.map((m) => (
+        <div class="etape">
+          <dt>
+            <Empreintes n={MATURITES[m].empreintes} />
+            <span class="nom">{MATURITES[m].nom}</span>
+          </dt>
+          <dd>{MATURITES[m].sens}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</details>
+
+<style>
+  .legende {
+    background: var(--surface-raised);
+    border-radius: var(--radius-lg);
+    padding: var(--space-4) var(--space-6);
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--lime-ink);
+  }
+  dl {
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-4) 0 0;
+  }
+  .etape {
+    display: grid;
+    grid-template-columns: minmax(11rem, auto) 1fr;
+    gap: var(--space-4);
+    align-items: center;
+  }
+  dt {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .nom {
+    font-weight: 700;
+  }
+  dd {
+    margin: 0;
+    color: var(--ink-muted);
+  }
+  @media (max-width: 30rem) {
+    .etape {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+  }
+</style>

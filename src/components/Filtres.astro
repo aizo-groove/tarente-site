@@ -1,0 +1,122 @@
+---
+/**
+ * Filtres de la vue liste, par maturité et par techno.
+ * Sans JavaScript, ils restent cachés et tous les projets sont visibles.
+ */
+import { MATURITES, ORDRE_MATURITES } from '../lib/maturite';
+import { slug } from '../lib/contenu';
+
+interface Props {
+  technos: string[];
+  /** Maturités réellement présentes, pour ne pas proposer de filtre vide. */
+  maturites: string[];
+  total: number;
+}
+const { technos, maturites, total } = Astro.props;
+---
+
+<form class="filtres" id="filtres" hidden aria-label="Filtrer les projets">
+  <label>
+    <span class="label">Étape</span>
+    <select name="maturite">
+      <option value="">Toutes les étapes</option>
+      {
+        ORDRE_MATURITES.filter((m) => maturites.includes(m)).map((m) => (
+          <option value={m}>
+            {MATURITES[m].nom} : {MATURITES[m].sens}
+          </option>
+        ))
+      }
+    </select>
+  </label>
+  <label>
+    <span class="label">Techno</span>
+    <select name="techno">
+      <option value="">Toutes les technos</option>
+      {technos.map((t) => <option value={slug(t)}>{t}</option>)}
+    </select>
+  </label>
+  <p class="compte" role="status" aria-live="polite" data-total={total}></p>
+  <button type="reset" class="effacer">Tout afficher</button>
+</form>
+
+<script>
+  // Filtrage côté navigateur : on cache simplement les cartes qui ne correspondent pas.
+  const form = document.querySelector<HTMLFormElement>('#filtres');
+  const cartes = [...document.querySelectorAll<HTMLElement>('[data-carte-projet]')];
+
+  if (form) {
+    const compte = form.querySelector<HTMLElement>('.compte')!;
+    const total = Number(compte.dataset.total);
+
+    const appliquer = () => {
+      const maturite = (form.elements.namedItem('maturite') as HTMLSelectElement).value;
+      const techno = (form.elements.namedItem('techno') as HTMLSelectElement).value;
+      let visibles = 0;
+      for (const li of cartes) {
+        const ok =
+          (!maturite || li.dataset.maturite === maturite) &&
+          (!techno || (li.dataset.technos ?? '').split(' ').includes(techno));
+        li.hidden = !ok;
+        if (ok) visibles++;
+      }
+      compte.textContent =
+        visibles === total
+          ? `${total} projets`
+          : visibles === 0
+            ? 'Aucun projet ne correspond. Essaie un autre filtre.'
+            : `${visibles} projet${visibles > 1 ? 's' : ''} sur ${total}`;
+    };
+
+    form.addEventListener('change', appliquer);
+    // « reset » vide les champs après l'événement : on attend un tour.
+    form.addEventListener('reset', () => setTimeout(appliquer));
+    form.addEventListener('submit', (e) => e.preventDefault());
+    form.hidden = false;
+    appliquer();
+  }
+</script>
+
+<style>
+  .filtres {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-4);
+  }
+  label {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .label {
+    color: var(--ink-muted);
+  }
+  select {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 0 var(--space-4);
+    font: inherit;
+    color: var(--ink);
+    background: var(--surface-raised);
+    border: 2px solid var(--ink-muted);
+    border-radius: var(--radius-pill);
+  }
+  .compte {
+    margin: 0;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--ink-muted);
+  }
+  .effacer {
+    min-height: 44px;
+    padding: 0 var(--space-4);
+    font: inherit;
+    font-weight: 700;
+    color: var(--lime-ink);
+    background: none;
+    border: 2px solid var(--lime-ink);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+  }
+</style>

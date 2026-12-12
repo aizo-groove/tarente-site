@@ -1,0 +1,16 @@
+{
+  "name": "tarente-site",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/unbounded": "^5.3.1",
+    "astro": "^7.4.14"
+  }
+}

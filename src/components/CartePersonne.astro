@@ -1,0 +1,100 @@
+---
+/**
+ * La carte d'une personne de la colonie.
+ * Sa tarente (avec son motif unique) arrivera à l'étape 5 ; ici, le symbole dans sa couleur.
+ */
+import Tarente from '../../brand/logo/tarente-mark.svg';
+import type { Personne, Projet } from '../lib/contenu';
+
+interface Props {
+  personne: Personne;
+  projets: Projet[];
+}
+const { personne, projets } = Astro.props;
+const d = personne.data;
+const idTitre = `nom-${personne.id}`;
+---
+
+<article class:list={['personne', `couleur-${d.couleur}`]} id={`personne-${personne.id}`} aria-labelledby={idTitre}>
+  <Tarente class="avatar" width="64" height="64" aria-hidden="true" />
+  <div class="corps">
+    <h3 id={idTitre}>{d.prenom}</h3>
+    <p class="aime"><span class="label">Aime</span> {d.aime}</p>
+    <blockquote><p>« {d.phrase} »</p></blockquote>
+
+    {
+      projets.length > 0 && (
+        <p class="projets">
+          <span class="label">A participé à</span>{' '}
+          {projets.map((p, i) => (
+            <>
+              <a href={`#projet-${p.id}`}>{p.data.titre}</a>
+              {i < projets.length - 1 ? ', ' : ''}
+            </>
+          ))}
+        </p>
+      )
+    }
+
+    {
+      d.liens.length > 0 && (
+        <ul class="liens" role="list">
+          {d.liens.map((l) => (
+            <li>
+              <a href={l.url} rel="noopener me">
+                {l.label}
+                <span class="sr-only"> de {d.prenom}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</article>
+
+<style>
+  .personne {
+    --couleur: var(--lime);
+    display: flex;
+    gap: var(--space-4);
+    height: 100%;
+    padding: var(--space-6);
+    background: var(--surface-raised);
+    border-radius: var(--radius-lg);
+  }
+  .couleur-corail {
+    --couleur: var(--corail);
+  }
+  .couleur-lagon {
+    --couleur: var(--lagon);
+  }
+  .avatar {
+    flex: none;
+    color: var(--couleur);
+  }
+  .corps {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+  }
+  h3 {
+    margin: 0;
+  }
+  p {
+    margin: 0;
+  }
+  .label {
+    display: block;
+    color: var(--ink-muted);
+  }
+  blockquote {
+    margin: 0;
+    font-style: italic;
+  }
+  .liens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+</style>

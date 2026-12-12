@@ -1,0 +1,34 @@
+---
+/**
+ * Jauge de maturité : 4 empreintes, dont `n` pleines.
+ * Purement décorative : le nom de la maturité est toujours écrit à côté.
+ */
+import Empreinte from '../../brand/logo/tarente-empreinte.svg';
+
+interface Props {
+  n: number;
+}
+const { n } = Astro.props;
+---
+
+<span class="empreintes" aria-hidden="true">
+  {[0, 1, 2, 3].map((i) => <Empreinte class:list={['empreinte', { vide: i >= n }]} width="20" height="20" />)}
+</span>
+
+<style>
+  .empreintes {
+    display: inline-flex;
+    gap: 2px;
+    color: var(--lime-ink);
+    vertical-align: middle;
+  }
+  .empreinte:nth-child(odd) {
+    transform: rotate(-12deg);
+  }
+  .empreinte:nth-child(even) {
+    transform: rotate(10deg) translateY(-2px);
+  }
+  .vide {
+    color: var(--line);
+  }
+</style>
