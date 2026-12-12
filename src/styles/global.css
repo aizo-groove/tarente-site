@@ -11,6 +11,7 @@
 }
 
 html {
+  overflow-x: clip;
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-sans);

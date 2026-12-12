@@ -36,6 +36,8 @@ L'écran est **une façade de pierre la nuit**, éclairée par quelques lampes. 
 - **Visite guidée** : un bouton « Laisse-toi guider » fait parcourir les projets par la tarente, un par un, comme un diaporama vivant. Un bouton « Passer », toujours visible, arrête tout.
 - **Le mouvement doit être celui d'une vraie tarente** : petits sprints vifs, arrêts nets, immobilité totale entre deux déplacements, la tête qui pivote vers la prochaine lumière. Les pattes bougent en diagonale (patte avant gauche avec patte arrière droite). Pas de glissement mou.
 
+- **L'enseigne** : en haut du mur, une enseigne néon porte le lockup en `--lime` et la signature. Elle s'allume en grésillant au chargement (une seule fois, et pas en mouvement réduit).
+
 Le mur se **génère tout seul** à partir des fichiers de projets : les lampes sont placées par un algorithme déterministe (fonction du numéro T40), qui évite les chevauchements et s'adapte à la taille d'écran. Ajouter un projet ne demande jamais de placer quoi que ce soit à la main.
 
 ## La colonie : les personnes du studio
@@ -51,6 +53,7 @@ En bas du mur, un rebord ou une gouttière : **la colonie**. Chaque membre du st
 Elle reste légère : elle donne envie d'explorer, mais ne bloque jamais l'accès au contenu.
 
 - **Carnet de chasse** : un petit compteur discret, « Papillons attrapés : 3 / 7 ». Chaque projet ouvert compte. La progression est mémorisée dans le navigateur (`localStorage`), et un lien permet de la remettre à zéro.
+- **Insectes guides (nudges)** : des insectes (papillons de nuit, moucherons) viennent voleter près de la tarente puis filent vers une zone encore inexplorée (lampe pas encore visitée, colonie, « Rejoins la colonie »). Ils donnent envie d'y aller sans jamais y forcer : la tarente ne les suit que si le visiteur la guide. Ils se raréfient quand tout a été vu, et disparaissent en mouvement réduit.
 - **Trace** : la tarente laisse des empreintes (le motif de la charte) qui s'estompent derrière elle. Les lampes déjà visitées gardent une petite empreinte à leur pied.
 - **Tout attrapé** : une petite récompense quand tous les projets ont été vus. La tarente fait une sortie, puis un message au ton de la marque invite à rejoindre la colonie.
 - **Œuf de Pâques « T40 »** : taper « 40 » au clavier, ou toucher quatre fois de suite la lune ou une lampe éteinte, déclenche une surprise courte autour du jeu de mots quarante / tarente. À toi de proposer quelque chose de drôle et de sobre.

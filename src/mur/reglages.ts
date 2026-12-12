@@ -1,0 +1,56 @@
+/**
+ * Tous les réglages du mouvement de la tarente, au même endroit.
+ * Les distances sont en pixels, les durées en millisecondes.
+ * Change une valeur, enregistre : la page se recharge toute seule en local.
+ */
+
+/** Taille de la tarente : 1 = taille du logo (120 px de haut). */
+export const ECHELLE = 0.7;
+
+// ─── Sprint et arrêt net ──────────────────────────────────────────────
+/** Vitesse de pointe d'un sprint. */
+export const VITESSE_SPRINT = 420;
+/** Temps pour atteindre la vitesse de pointe (très court : départ explosif). */
+export const DUREE_DEMARRAGE = 60;
+/** Longueur d'un sprint, tirée au hasard entre ces deux valeurs. */
+export const SPRINT_MIN = 70;
+export const SPRINT_MAX = 220;
+/** Immobilité totale entre deux sprints, tirée au hasard entre ces deux valeurs. */
+export const PAUSE_MIN = 160;
+export const PAUSE_MAX = 620;
+/** Vitesse de virage pendant un sprint (radians par seconde). */
+export const VIRAGE = 11;
+/** En dessous de cette distance, la tarente considère qu'elle est arrivée. */
+export const ARRIVEE = 6;
+
+// ─── Demi-tour sur place ──────────────────────────────────────────────
+/** Au-delà de cet angle (radians, ~65°), elle pivote sur place avant de courir. */
+export const PIVOT_SEUIL = 1.15;
+/** Vitesse du pivot (radians par seconde) : un demi-tour en ~0,35 s. */
+export const PIVOT_VITESSE = 9;
+/** Pendant un pivot, la queue suit avec ce retard (1 = elle tourne autant que la tête). */
+export const PIVOT_QUEUE = 0.55;
+
+// ─── Tête ─────────────────────────────────────────────────────────────
+/** Angle maximum de la tête par rapport au corps (radians, ~45°). */
+export const TETE_ANGLE_MAX = 0.8;
+/** Durée du coup de tête vers la prochaine destination. */
+export const TETE_DUREE = 90;
+
+// ─── Pattes ───────────────────────────────────────────────────────────
+/** Longueur d'une foulée, en unités du logo. */
+export const FOULEE = 30;
+/** Durée minimale et maximale d'un pas (une paire de pattes en l'air). */
+export const PAS_MIN = 35;
+export const PAS_MAX = 110;
+/** Longueur de chaque moitié de patte (bras + avant-bras), en unités du logo. */
+export const PATTE_AVANT = 13;
+export const PATTE_ARRIERE = 13;
+/** Ondulation du corps pendant la course, en unités du logo. */
+export const ONDULATION = 4;
+
+// ─── Clavier ──────────────────────────────────────────────────────────
+/** Avec les flèches : distance visée devant la tarente tant que la touche est enfoncée. */
+export const DISTANCE_FLECHE = 140;
+/** Marge entre la tarente et le bord du mur. */
+export const MARGE_BORD = 40;

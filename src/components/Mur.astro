@@ -1,0 +1,242 @@
+---
+/**
+ * Le mur : une façade de pierre la nuit, avec l'enseigne néon de Tarente.
+ *
+ * Les pierres sont générées au build (toujours les mêmes, pas d'image à charger).
+ * Sans JavaScript, le mur reste une belle en-tête avec l'enseigne ; avec, la tarente y vit.
+ */
+import Lockup from '../../brand/logo/tarente-lockup.svg';
+import { SITE } from '../config';
+
+// ─── Pierres : un motif de 480 × 300 px qui se répète ───
+const L = 480;
+const H = 300;
+let graine = 40; // T40, évidemment
+const alea = () => {
+  graine = (graine * 16807) % 2147483647;
+  return graine / 2147483647;
+};
+const pierres: { x: number; y: number; w: number; h: number; teinte: number }[] = [];
+let y = 0;
+while (y < H) {
+  const h = Math.min(H - y, 44 + Math.round(alea() * 30));
+  let x = -Math.round(alea() * 50);
+  while (x < L) {
+    const w = 70 + Math.round(alea() * 90);
+    pierres.push({ x: Math.max(0, x) + 3, y: y + 3, w: Math.min(L, x + w) - Math.max(0, x) - 6, h: h - 6, teinte: alea() });
+    x += w;
+  }
+  y += h;
+}
+---
+
+<section class="mur" id="mur" aria-label="Le mur de Tarente">
+  <svg class="pierres" aria-hidden="true" focusable="false">
+    <defs>
+      <pattern id="pierres" width={L} height={H} patternUnits="userSpaceOnUse">
+        {
+          pierres.map((p) => (
+            <rect
+              x={p.x}
+              y={p.y}
+              width={p.w}
+              height={p.h}
+              rx="10"
+              class="pierre"
+              opacity={(0.35 + p.teinte * 0.5).toFixed(2)}
+            />
+          ))
+        }
+      </pattern>
+      <radialGradient id="halo-enseigne" cx="50%" cy="14%" r="55%">
+        <stop offset="0" class="halo" stop-opacity="0.16"></stop>
+        <stop offset="1" class="halo" stop-opacity="0"></stop>
+      </radialGradient>
+      <radialGradient id="nuit" cx="50%" cy="35%" r="80%">
+        <stop offset="0.45" class="ombre" stop-opacity="0"></stop>
+        <stop offset="1" class="ombre" stop-opacity="0.9"></stop>
+      </radialGradient>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#pierres)"></rect>
+    <rect width="100%" height="100%" fill="url(#halo-enseigne)"></rect>
+    <rect width="100%" height="100%" fill="url(#nuit)"></rect>
+  </svg>
+
+  <div class="enseigne">
+    <span class="fixation" aria-hidden="true"></span>
+    <span class="fixation" aria-hidden="true"></span>
+    <p class="neon">
+      <Lockup width="300" height="90" aria-hidden="true" />
+      <span class="sr-only">Tarente</span>
+    </p>
+    <p class="signature">{SITE.signature}</p>
+  </div>
+
+  <div class="scene" data-scene></div>
+
+  <p class="aide" aria-hidden="true">Clique sur le mur, la tarente te suit.</p>
+  <a class="vers-liste" href="#projets">Ou va droit aux projets ↓</a>
+</section>
+
+<script>
+  import { demarrerMur } from '../mur/mur';
+
+  const mur = document.getElementById('mur');
+  if (mur) {
+    const scene = mur.querySelector<HTMLElement>('[data-scene]')!;
+    scene.tabIndex = 0;
+    scene.setAttribute('role', 'group');
+    scene.setAttribute(
+      'aria-label',
+      'Le mur. Clique dessus ou utilise les flèches pour déplacer la tarente. Tout le contenu est aussi plus bas, en liste.',
+    );
+    demarrerMur(mur);
+  }
+</script>
+
+<style>
+  .mur {
+    position: relative;
+    /* Le mur prend toute la largeur de l'écran, même si la page est centrée. */
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    height: clamp(32rem, 100svh, 60rem);
+    overflow: hidden;
+    background: var(--surface);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .pierres {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .pierre {
+    fill: var(--surface-raised);
+  }
+  .halo {
+    stop-color: var(--lime);
+  }
+  .ombre {
+    stop-color: var(--surface);
+  }
+
+  /* ─── L'enseigne néon ─── */
+  .enseigne {
+    position: absolute;
+    z-index: 2;
+    top: clamp(2rem, 8vh, 5rem);
+    left: 50%;
+    translate: -50% 0;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    padding: var(--space-6) var(--space-12);
+    background: var(--surface);
+    border: 2px solid var(--line);
+    border-radius: var(--radius-lg);
+    pointer-events: none;
+  }
+  .fixation {
+    position: absolute;
+    top: var(--space-4);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--line);
+  }
+  .fixation:first-child {
+    left: var(--space-4);
+  }
+  .fixation:nth-child(2) {
+    right: var(--space-4);
+  }
+  .neon {
+    margin: 0;
+    color: var(--lime);
+    filter: drop-shadow(0 0 3px var(--lime)) drop-shadow(0 0 16px color-mix(in srgb, var(--lime) 55%, transparent));
+  }
+  .neon :global(svg) {
+    display: block;
+    width: min(300px, 60vw);
+    height: auto;
+  }
+  .signature {
+    margin: 0;
+    color: var(--ink-muted);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Le néon s'allume en grésillant, une seule fois. */
+    .neon {
+      animation: allumage 1.6s steps(1, end) both;
+    }
+    @keyframes allumage {
+      0% { opacity: 0.1; }
+      12% { opacity: 1; }
+      16% { opacity: 0.2; }
+      22% { opacity: 1; }
+      30% { opacity: 0.35; }
+      34%, 100% { opacity: 1; }
+    }
+  }
+
+  /* ─── La scène où vit la tarente ─── */
+  .scene {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    cursor: crosshair;
+    touch-action: manipulation;
+  }
+  .scene:focus-visible {
+    outline-offset: -6px;
+    box-shadow: none;
+  }
+  .scene :global(.calque-tarente) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .scene :global(.tarente) {
+    color: var(--lime);
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--lime) 35%, transparent));
+  }
+  .scene :global(.trait) {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .scene :global(.plein) {
+    fill: currentColor;
+  }
+
+  .aide,
+  .vers-liste {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    translate: -50% 0;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .aide {
+    bottom: calc(var(--space-12) + var(--space-6));
+    color: var(--ink-muted);
+    pointer-events: none;
+  }
+  .mur:not([data-actif]) .aide {
+    display: none;
+  }
+  .vers-liste {
+    bottom: var(--space-6);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    font-weight: 700;
+  }
+</style>
