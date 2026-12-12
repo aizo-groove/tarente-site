@@ -9,6 +9,7 @@
  *
  * La boucle d'animation s'arrête quand le mur n'est pas visible ou que la tarente est immobile.
  */
+import { creerColonie } from './colonie';
 import { creerFiche } from './fiche';
 import { hauteurPour, lireLampes, placerLampes, type Lampe, type Rect } from './lampes';
 import * as R from './reglages';
@@ -68,16 +69,18 @@ export function demarrerMur(mur: HTMLElement) {
   };
   mesurer();
 
+  // La tarente reste au-dessus du rebord de la colonie.
   const dansLeMur = (p: Pt): Pt =>
-    pt(borne(p.x, R.MARGE_BORD, largeur - R.MARGE_BORD), borne(p.y, R.MARGE_BORD, hauteur - R.MARGE_BORD));
+    pt(borne(p.x, R.MARGE_BORD, largeur - R.MARGE_BORD), borne(p.y, R.MARGE_BORD, hauteur - R.RESERVE_BAS + 20));
   const sousLaLampe = (l: Lampe) => dansLeMur(pt(l.position.x, l.position.y + R.SOUS_LAMPE));
 
   // Elle commence en bas du mur, tête vers l'enseigne.
-  const tarente = new Tarente(calque, pt(largeur * 0.5, hauteur - R.RESERVE_BAS * 0.6));
+  const tarente = new Tarente(calque, pt(largeur * 0.5, hauteur - R.RESERVE_BAS - 20));
   mur.dataset.actif = '';
 
-  // ─── Fiches et lampe visée ────────────────────────────────────────
+  // ─── Fiches, colonie et lampe visée ───────────────────────────────
   const fiche = creerFiche(mur);
+  const colonie = creerColonie(mur);
   /** La lampe vers laquelle elle court, et ce qu'on fera en arrivant. */
   let visee: { lampe: Lampe; ouvrir: boolean; fin: (ok: boolean) => void; minuteur: number } | null = null;
 
@@ -166,6 +169,7 @@ export function demarrerMur(mur: HTMLElement) {
     visite.arreter();
     annulerVisee();
     fiche.fermer();
+    colonie.fermer();
     const r = scene.getBoundingClientRect();
     allerVers(pt(e.clientX - r.left, e.clientY - r.top));
   });

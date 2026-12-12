@@ -1,0 +1,185 @@
+---
+/**
+ * La colonie : en bas du mur, sur un rebord de pierre, une petite tarente par personne.
+ * Même silhouette que le logo, dans la couleur choisie, avec des taches générées depuis le prénom.
+ * Au survol, au focus ou au tap, elle lève la tête et sa carte s'ouvre (voir src/mur/colonie.ts).
+ */
+import logo from '../../brand/logo/tarente-mark.svg?raw';
+import { motifDe } from '../lib/motif';
+import type { Personne } from '../lib/contenu';
+
+interface Props {
+  equipe: Personne[];
+}
+const { equipe } = Astro.props;
+
+// On découpe le logo : la tête (le chemin évidé des yeux) d'un côté, le reste du corps de l'autre.
+const interieur = logo.replace(/^[\s\S]*?<g[^>]*>/, '').replace(/<\/g>\s*<\/svg>\s*$/, '');
+const tete = interieur.match(/<path fill-rule="evenodd"[^>]*\/>/)?.[0] ?? '';
+const corps = interieur.replace(tete, '');
+---
+
+<div class="colonie" data-colonie>
+  <p class="sr-only" id="titre-colonie-mur">La colonie : les gens de Tarente</p>
+  <ul role="list" aria-labelledby="titre-colonie-mur">
+    {
+      equipe.map((p) => {
+        const { taches, inclinaison } = motifDe(p.data.prenom);
+        return (
+          <li class:list={['membre', `couleur-${p.data.couleur}`]} data-membre data-id={p.id}>
+            <button
+              type="button"
+              aria-expanded="false"
+              aria-controls="carte-membre"
+              aria-label={`${p.data.prenom} : sa carte et ses projets`}
+            >
+              <svg viewBox="0 0 120 120" width="64" height="64" aria-hidden="true" focusable="false" style={`rotate: ${inclinaison.toFixed(1)}deg`}>
+                <g fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <g set:html={corps} />
+                  <g class="tete">
+                    <g set:html={tete} />
+                    {taches.filter((t) => t.tete).map((t) => <circle class="tache" cx={t.x.toFixed(1)} cy={t.y.toFixed(1)} r={t.r.toFixed(1)} />)}
+                  </g>
+                </g>
+                {taches.filter((t) => !t.tete).map((t) => <circle class="tache" cx={t.x.toFixed(1)} cy={t.y.toFixed(1)} r={t.r.toFixed(1)} />)}
+              </svg>
+            </button>
+            <span class="prenom" aria-hidden="true">{p.data.prenom}</span>
+          </li>
+        );
+      })
+    }
+    <li class="membre place-libre">
+      <a href="#rejoindre">
+        <svg viewBox="0 0 120 120" width="64" height="64" aria-hidden="true" focusable="false">
+          <g fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" set:html={interieur} />
+        </svg>
+        <span class="prenom">Et toi ?</span>
+      </a>
+    </li>
+  </ul>
+  <div class="rebord" aria-hidden="true"></div>
+
+  <div class="carte-membre" id="carte-membre" data-carte-membre role="dialog" aria-label="Carte" hidden></div>
+</div>
+
+<style>
+  .colonie {
+    position: absolute;
+    z-index: 3;
+    left: 0;
+    right: 0;
+    bottom: 64px;
+    display: none;
+    pointer-events: none;
+  }
+  :global(.mur[data-actif]) .colonie {
+    display: block;
+  }
+  ul {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    align-items: end;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-4) 0;
+    margin-bottom: -14px; /* les tarentes sont posées sur le rebord */
+    overflow-x: auto;
+    pointer-events: auto;
+    scrollbar-width: none;
+  }
+  .membre {
+    flex: none;
+    display: grid;
+    justify-items: center;
+  }
+  .membre button,
+  .membre a {
+    display: grid;
+    justify-items: center;
+    padding: var(--space-1);
+    background: none;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .couleur-lime {
+    color: var(--lime);
+  }
+  .couleur-corail {
+    color: var(--corail);
+  }
+  .couleur-lagon {
+    color: var(--lagon);
+  }
+  .tache {
+    fill: var(--on-color);
+    opacity: 0.32;
+  }
+
+  /* Elle lève la tête. */
+  .tete {
+    transform-origin: 60px 40px;
+    transition: transform 0.12s ease-out;
+  }
+  .membre button:hover .tete,
+  .membre button:focus-visible .tete,
+  .membre button[aria-expanded='true'] .tete {
+    transform: translateY(-5px) scale(1.08);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tete {
+      transition: none;
+    }
+  }
+
+  .prenom {
+    order: -1;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--ink-muted);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.25rem;
+  }
+  .membre:has(button:hover, button:focus-visible, button[aria-expanded='true']) .prenom {
+    color: var(--ink);
+  }
+
+  /* La place libre : une silhouette en creux, et l'invitation. */
+  .place-libre a {
+    color: var(--line);
+  }
+  .place-libre .prenom {
+    color: var(--lime-ink);
+  }
+  .place-libre a:hover {
+    color: var(--ink-muted);
+  }
+
+  /* Le rebord de pierre sur lequel la colonie est posée. */
+  .rebord {
+    height: 18px;
+    background: var(--surface-raised);
+    border-top: 2px solid var(--line);
+    box-shadow: 0 10px 24px var(--surface);
+  }
+
+  /* La carte d'une personne, au-dessus de sa tarente. */
+  .carte-membre {
+    position: absolute;
+    z-index: 2;
+    bottom: calc(100% + var(--space-6));
+    left: var(--cx, 50%);
+    width: min(22rem, calc(100vw - 32px));
+    pointer-events: auto;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 12px 40px var(--surface);
+    user-select: text;
+    -webkit-user-select: text;
+  }
+</style>

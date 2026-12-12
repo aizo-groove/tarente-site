@@ -5,16 +5,19 @@
  * Les pierres sont générées au build (toujours les mêmes, pas d'image à charger).
  * Sans JavaScript, le mur reste une belle en-tête avec l'enseigne ; avec, la tarente y vit
  * et chaque projet y devient une lampe (placée par src/mur/lampes.ts).
+ * En bas, sur un rebord, la colonie : une petite tarente par personne.
  */
 import Lockup from '../../brand/logo/tarente-lockup.svg';
 import { SITE } from '../config';
 import { MATURITES } from '../lib/maturite';
-import type { Projet } from '../lib/contenu';
+import type { Personne, Projet } from '../lib/contenu';
+import Colonie from './Colonie.astro';
 
 interface Props {
   projets: Projet[];
+  equipe: Personne[];
 }
-const { projets } = Astro.props;
+const { projets, equipe } = Astro.props;
 
 // ─── Pierres : un motif de 480 × 300 px qui se répète ───
 const L = 480;
@@ -97,6 +100,7 @@ while (y < H) {
       <span class="sr-only">Tarente</span>
     </p>
     <p class="signature">{SITE.signature}</p>
+    <p class="aide" aria-hidden="true">Clique sur le mur, la tarente te suit.</p>
   </div>
 
   <div class="scene" data-scene></div>
@@ -111,6 +115,7 @@ while (y < H) {
           data-numero={p.data.numero}
           data-maturite={p.data.maturite}
           data-ambiance={p.data.ambiance}
+          data-equipe={p.data.equipe.map((r) => r.id).join(' ')}
         >
           <svg class="lumiere" viewBox="-160 -140 320 480" width="320" height="480" aria-hidden="true" focusable="false">
             <g filter="url(#flou-faisceau)">
@@ -144,7 +149,8 @@ while (y < H) {
     <div data-fiche-contenu></div>
   </div>
 
-  <p class="aide" aria-hidden="true">Clique sur le mur, la tarente te suit.</p>
+  <Colonie equipe={equipe} />
+
   <a class="vers-liste" href="#projets">Ou va droit aux projets ↓</a>
 </section>
 
@@ -363,8 +369,9 @@ while (y < H) {
     left: 50%;
     top: 42px;
     margin: -140px 0 0 -160px;
-    opacity: var(--force);
+    opacity: calc(var(--force) * var(--attenue, 1));
     transform: scale(var(--portee));
+    transition: opacity 0.2s, transform 0.2s;
     transform-origin: 160px 140px;
     mix-blend-mode: screen;
     pointer-events: none;
@@ -488,28 +495,42 @@ while (y < H) {
     }
   }
 
-  .aide,
-  .vers-liste {
-    position: absolute;
-    z-index: 2;
-    left: 50%;
-    translate: -50% 0;
-    margin: 0;
-    white-space: nowrap;
-  }
   .aide {
-    bottom: calc(var(--space-12) + var(--space-6));
-    color: var(--ink-muted);
-    pointer-events: none;
+    margin: var(--space-2) 0 0;
+    color: var(--lime-ink);
+    font-size: 0.8125rem;
+    font-weight: 500;
   }
   .mur:not([data-actif]) .aide {
     display: none;
   }
   .vers-liste {
-    bottom: var(--space-6);
+    position: absolute;
+    z-index: 3;
+    bottom: var(--space-4);
+    left: 50%;
+    translate: -50% 0;
     padding: var(--space-2) var(--space-4);
     border-radius: var(--radius-pill);
     background: var(--surface);
     font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* Une personne de la colonie est survolée : ses projets s'allument plus fort, les autres s'estompent. */
+  .mur[data-personne] .lampe {
+    --attenue: 0.2;
+  }
+  .mur[data-personne] .lampe:not(.mise-en-avant) .applique svg {
+    opacity: 0.5;
+  }
+  .mur[data-personne] .lampe.mise-en-avant {
+    --attenue: 1.35;
+  }
+  .lampe.mise-en-avant .lumiere {
+    transform: scale(calc(var(--portee) * 1.15));
+  }
+  .lampe.mise-en-avant .plaque {
+    color: var(--ink);
   }
 </style>
