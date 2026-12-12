@@ -10,6 +10,13 @@
   display: none !important;
 }
 
+/* Mur ou liste (choisi par le visiteur, voir src/mur/vue.ts). */
+html[data-vue='liste'] .mur,
+html[data-vue='liste'] .seulement-mur,
+html[data-vue='mur'] .seulement-liste {
+  display: none !important;
+}
+
 html {
   overflow-x: clip;
   background: var(--surface);

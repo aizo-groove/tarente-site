@@ -3,10 +3,18 @@
  * Le mur : une façade de pierre la nuit, avec l'enseigne néon de Tarente.
  *
  * Les pierres sont générées au build (toujours les mêmes, pas d'image à charger).
- * Sans JavaScript, le mur reste une belle en-tête avec l'enseigne ; avec, la tarente y vit.
+ * Sans JavaScript, le mur reste une belle en-tête avec l'enseigne ; avec, la tarente y vit
+ * et chaque projet y devient une lampe (placée par src/mur/lampes.ts).
  */
 import Lockup from '../../brand/logo/tarente-lockup.svg';
 import { SITE } from '../config';
+import { MATURITES } from '../lib/maturite';
+import type { Projet } from '../lib/contenu';
+
+interface Props {
+  projets: Projet[];
+}
+const { projets } = Astro.props;
 
 // ─── Pierres : un motif de 480 × 300 px qui se répète ───
 const L = 480;
@@ -56,6 +64,25 @@ while (y < H) {
         <stop offset="0.45" class="ombre" stop-opacity="0"></stop>
         <stop offset="1" class="ombre" stop-opacity="0.9"></stop>
       </radialGradient>
+      <!-- Faisceaux des appliques : un dégradé par couleur d'ambiance, vers le bas et vers le haut. -->
+      {
+        ['lime', 'corail', 'lagon'].map((a) => (
+          <>
+            <linearGradient id={`faisceau-bas-${a}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" class={`stop-${a}`} stop-opacity="0.9" />
+              <stop offset="0.35" class={`stop-${a}`} stop-opacity="0.35" />
+              <stop offset="1" class={`stop-${a}`} stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id={`faisceau-haut-${a}`} x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0" class={`stop-${a}`} stop-opacity="0.8" />
+              <stop offset="1" class={`stop-${a}`} stop-opacity="0" />
+            </linearGradient>
+          </>
+        ))
+      }
+      <filter id="flou-faisceau" x="-30%" y="-10%" width="160%" height="120%">
+        <feGaussianBlur stdDeviation="9" />
+      </filter>
     </defs>
     <rect width="100%" height="100%" fill="url(#pierres)"></rect>
     <rect width="100%" height="100%" fill="url(#halo-enseigne)"></rect>
@@ -74,24 +101,68 @@ while (y < H) {
 
   <div class="scene" data-scene></div>
 
+  <ul class="lampes" role="list" aria-label="Les projets, accrochés au mur">
+    {
+      projets.map((p) => (
+        <li
+          class="lampe"
+          data-lampe
+          data-id={p.id}
+          data-numero={p.data.numero}
+          data-maturite={p.data.maturite}
+          data-ambiance={p.data.ambiance}
+        >
+          <svg class="lumiere" viewBox="-160 -140 320 480" width="320" height="480" aria-hidden="true" focusable="false">
+            <g filter="url(#flou-faisceau)">
+              <path class="faisceau-haut" d="M-12 -30 L12 -30 L70 -135 L-70 -135 Z" fill={`url(#faisceau-haut-${p.data.ambiance})`} />
+              <path d="M-15 0 L15 0 L130 330 L-130 330 Z" fill={`url(#faisceau-bas-${p.data.ambiance})`} />
+              <ellipse class="flaque" cx="0" cy="8" rx="28" ry="12" />
+            </g>
+          </svg>
+          <button
+            type="button"
+            class="applique"
+            aria-expanded="false"
+            aria-controls="fiche"
+            aria-label={`${p.data.titre}, ${p.data.numero}, ${MATURITES[p.data.maturite].nom}`}
+          >
+            <svg viewBox="0 0 48 40" width="48" height="40" aria-hidden="true" focusable="false">
+              <rect class="fente fente-haut" x="12" y="2.5" width="24" height="2.5" rx="1.25" />
+              <rect class="boitier" x="4" y="4" width="40" height="30" rx="9" />
+              <path class="reflet" d="M12 5.5 H36 Q42.5 5.5 42.5 12 V13 H5.5 V12 Q5.5 5.5 12 5.5 Z" />
+              <rect class="fente" x="9" y="30.5" width="30" height="3.5" rx="1.75" />
+            </svg>
+          </button>
+          <span class="plaque" aria-hidden="true">{p.data.titre}</span>
+        </li>
+      ))
+    }
+  </ul>
+
+  <div class="fiche" id="fiche" data-fiche role="dialog" aria-labelledby="fiche-titre" tabindex="-1" hidden>
+    <button type="button" class="fermer" data-fiche-fermer aria-label="Fermer la fiche">×</button>
+    <div data-fiche-contenu></div>
+  </div>
+
   <p class="aide" aria-hidden="true">Clique sur le mur, la tarente te suit.</p>
   <a class="vers-liste" href="#projets">Ou va droit aux projets ↓</a>
 </section>
 
 <script>
   import { demarrerMur } from '../mur/mur';
+  import { brancherBascule, vueActuelle } from '../mur/vue';
 
   const mur = document.getElementById('mur');
-  if (mur) {
-    const scene = mur.querySelector<HTMLElement>('[data-scene]')!;
-    scene.tabIndex = 0;
-    scene.setAttribute('role', 'group');
-    scene.setAttribute(
-      'aria-label',
-      'Le mur. Clique dessus ou utilise les flèches pour déplacer la tarente. Tout le contenu est aussi plus bas, en liste.',
-    );
+  let demarre = false;
+  // Le mur ne démarre que s'il est affiché (sinon on ne peut pas le mesurer).
+  const lancer = () => {
+    if (demarre || !mur || vueActuelle() !== 'mur') return;
+    demarre = true;
     demarrerMur(mur);
-  }
+  };
+  document.querySelectorAll<HTMLElement>('[data-avec-js]').forEach((el) => (el.hidden = false));
+  brancherBascule([...document.querySelectorAll<HTMLButtonElement>('[data-bascule]')], lancer);
+  lancer();
 </script>
 
 <style>
@@ -108,6 +179,7 @@ while (y < H) {
   }
   .pierres {
     position: absolute;
+    z-index: 0;
     inset: 0;
     width: 100%;
     height: 100%;
@@ -213,6 +285,207 @@ while (y < H) {
   }
   .scene :global(.plein) {
     fill: currentColor;
+  }
+
+
+  /* ─── Les lampes ─── */
+  .lampes {
+    display: none;
+  }
+  .mur[data-place] .lampes {
+    display: block;
+  }
+  .lampe {
+    --amb: var(--lime);
+    /* Intensité et portée du faisceau, fixées par la maturité (plus bas). */
+    --force: 0;
+    --portee: 0.5;
+    --eclat: 0%;
+    /* Pas de transform ici : la lampe doit rester dans le même plan que le mur,
+       pour que son faisceau éclaire la pierre et que son bouton passe au-dessus de la tarente. */
+    position: absolute;
+    left: calc(var(--x) - 5rem);
+    top: calc(var(--y) - 28px);
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+    width: 10rem;
+  }
+  .lampe[data-ambiance='corail'] {
+    --amb: var(--corail);
+  }
+  .lampe[data-ambiance='lagon'] {
+    --amb: var(--lagon);
+  }
+  .stop-lime {
+    stop-color: var(--lime);
+  }
+  .stop-corail {
+    stop-color: var(--corail);
+  }
+  .stop-lagon {
+    stop-color: var(--lagon);
+  }
+
+  /* De la veilleuse (Œuf) à la pleine lumière (Adulte), qui éclaire aussi vers le haut. */
+  .lampe[data-maturite='oeuf'] {
+    --force: 0.35;
+    --portee: 0.5;
+    --eclat: 45%;
+  }
+  .lampe[data-maturite='eclosion'] {
+    --force: 0.5;
+    --portee: 0.7;
+    --eclat: 65%;
+  }
+  .lampe[data-maturite='jeune'] {
+    --force: 0.7;
+    --portee: 0.88;
+    --eclat: 85%;
+  }
+  .lampe[data-maturite='adulte'],
+  .lampe[data-maturite='mue'] {
+    --force: 0.95;
+    --portee: 1;
+    --eclat: 100%;
+  }
+  .lampe[data-maturite='sommeil'] .lumiere {
+    display: none;
+  }
+  .lampe:not([data-maturite='adulte'], [data-maturite='mue']) :is(.faisceau-haut, .fente-haut) {
+    display: none;
+  }
+
+  /* Le faisceau : posé sur la pierre en mode « écran », il en fait ressortir le relief. */
+  .lumiere {
+    position: absolute;
+    z-index: 0;
+    left: 50%;
+    top: 42px;
+    margin: -140px 0 0 -160px;
+    opacity: var(--force);
+    transform: scale(var(--portee));
+    transform-origin: 160px 140px;
+    mix-blend-mode: screen;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .flaque {
+    fill: var(--amb);
+    opacity: 0.45;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* Mue : la lumière scintille doucement. */
+    .lampe[data-maturite='mue'] :is(.lumiere, .fente) {
+      animation: scintille 2.8s ease-in-out infinite;
+    }
+    @keyframes scintille {
+      0%, 100% { opacity: var(--force, 1); }
+      40% { opacity: calc(var(--force, 1) * 0.55); }
+      55% { opacity: calc(var(--force, 1) * 0.9); }
+      65% { opacity: calc(var(--force, 1) * 0.6); }
+    }
+  }
+
+  /* L'applique : un boîtier sombre aux coins doux, avec une fente lumineuse. */
+  .applique {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+  .boitier {
+    fill: var(--surface);
+    stroke: var(--line);
+    stroke-width: 1.5;
+  }
+  .reflet {
+    fill: var(--surface-raised);
+  }
+  .fente {
+    fill: color-mix(in srgb, var(--amb) var(--eclat), var(--surface-raised));
+    filter: drop-shadow(0 0 3px var(--amb));
+  }
+  .lampe[data-maturite='sommeil'] .fente {
+    fill: var(--line);
+    filter: none;
+  }
+  .applique:hover .boitier,
+  .applique[aria-expanded='true'] .boitier {
+    stroke: var(--ink-muted);
+  }
+  .plaque {
+    position: relative;
+    z-index: 2;
+    max-width: 8.5rem;
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--ink-muted);
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    font-weight: 500;
+    text-align: center;
+    pointer-events: none;
+  }
+  .applique:hover + .plaque,
+  .applique:focus-visible + .plaque,
+  .applique[aria-expanded='true'] + .plaque {
+    color: var(--ink);
+  }
+
+  /* ─── La fiche ouverte à côté d'une lampe ─── */
+  .fiche {
+    position: absolute;
+    z-index: 4;
+    left: var(--fx);
+    top: var(--fy);
+    width: var(--fl);
+    max-height: calc(100% - 32px);
+    overflow: auto;
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
+    box-shadow: 0 12px 40px var(--surface);
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .fiche:focus-visible {
+    outline-offset: 4px;
+  }
+  .fermer {
+    position: absolute;
+    z-index: 1;
+    top: var(--space-2);
+    right: var(--space-2);
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  @media (max-width: 40rem) {
+    /* Sur mobile, la fiche monte du bas de l'écran. */
+    .fiche {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: auto;
+      bottom: 0;
+      width: auto;
+      max-height: 75svh;
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
   }
 
   .aide,

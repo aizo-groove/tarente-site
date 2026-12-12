@@ -2,10 +2,17 @@
 /** Légende de l'échelle de maturité, ouverte en un clic (sans JavaScript). */
 import { MATURITES, ORDRE_MATURITES } from '../lib/maturite';
 import Empreintes from './Empreintes.astro';
+
+interface Props {
+  resume?: string;
+  class?: string;
+}
+const { resume = 'Œuf, Éclosion, Mue… ça veut dire quoi ?', class: classe } = Astro.props;
 ---
 
-<details class="legende">
-  <summary>Œuf, Éclosion, Mue… ça veut dire quoi ?</summary>
+<details class:list={['legende', classe]}>
+  <summary>{resume}</summary>
+  <div class="contenu">
   <p>Chaque projet grandit comme une tarente. Voici les six étapes.</p>
   <dl>
     {
@@ -20,6 +27,7 @@ import Empreintes from './Empreintes.astro';
       ))
     }
   </dl>
+  </div>
 </details>
 
 <style>

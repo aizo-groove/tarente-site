@@ -105,6 +105,8 @@ export class Tarente {
   private pause = 0;
   private sprintRestant = 0;
   private cible: Pt | null = null;
+  /** Ce qu'elle regarde quand elle est arrêtée sans destination (une lampe, par exemple). */
+  private regard: Pt | null = null;
   private teteDecalage = 0;
   private parcouru = 0;
   private dernierePaire: 0 | 1 = 1;
@@ -174,8 +176,9 @@ export class Tarente {
   }
 
   /** Donne une destination (ou `null` pour s'arrêter net). */
-  allerVers(cible: Pt | null) {
+  allerVers(cible: Pt | null, regard: Pt | null = null) {
     this.cible = cible;
+    this.regard = regard;
     if (!cible && this.etat !== 'arret') this.arretNet();
   }
 
@@ -183,6 +186,7 @@ export class Tarente {
   teleporter(p: Pt, cap = this.cap) {
     this.cap = cap;
     this.cible = null;
+    this.regard = null;
     this.etat = 'arret';
     this.vitesse = 0;
     this.teteDecalage = 0;
@@ -215,8 +219,9 @@ export class Tarente {
 
     // Pendant l'arrêt, seule la tête bouge : un coup sec vers la destination.
     let teteVoulue = this.teteDecalage;
-    if (this.cible) {
-      const vers = angleCourt(angleDe(moins(this.cible, tete)) - this.capCorps());
+    const vise = this.cible ?? this.regard;
+    if (vise) {
+      const vers = angleCourt(angleDe(moins(vise, tete)) - this.capCorps());
       teteVoulue = borne(vers, -R.TETE_ANGLE_MAX, R.TETE_ANGLE_MAX);
     }
     this.tournerTete(teteVoulue, dt);

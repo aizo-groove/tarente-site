@@ -7,6 +7,7 @@
  */
 import { render } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import Barre from '../components/Barre.astro';
 import Mur from '../components/Mur.astro';
 import CarteProjet from '../components/CarteProjet.astro';
 import CartePersonne from '../components/CartePersonne.astro';
@@ -28,7 +29,8 @@ const mailto = `mailto:${SITE.courriel}?subject=${encodeURIComponent('Je veux re
 <Base>
   <a class="evitement" href="#projets">Aller aux projets</a>
 
-  <Mur />
+  <Barre />
+  <Mur projets={projets} />
 
   <main>
     <section class="intro" aria-labelledby="titre-intro">

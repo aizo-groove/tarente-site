@@ -1,0 +1,113 @@
+---
+/**
+ * La barre d'outils, toujours visible en haut : bascule mur / liste, visite guidée, légende.
+ * Elle n'apparaît qu'avec JavaScript (sans lui, il n'y a pas de mur à piloter).
+ */
+import Lockup from '../../brand/logo/tarente-lockup.svg';
+import LegendeMaturite from './LegendeMaturite.astro';
+---
+
+<nav class="barre" data-barre data-avec-js hidden aria-label="Affichage">
+  <a href="#" class="logo seulement-liste" aria-label="Tarente, retour en haut de la page">
+    <Lockup height="40" width="134" aria-hidden="true" />
+  </a>
+  <div class="boutons">
+    <button type="button" class="seulement-mur" data-guider aria-pressed="false">Laisse-toi guider</button>
+    <LegendeMaturite resume="Légende" class="seulement-mur legende-mur" />
+    <button type="button" data-bascule>Voir en liste</button>
+  </div>
+</nav>
+
+<button type="button" class="passer" data-passer hidden>Passer la visite</button>
+
+<style>
+  .barre {
+    position: absolute;
+    z-index: 5;
+    top: var(--space-4);
+    right: var(--space-4);
+    left: var(--space-4);
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--space-4);
+    pointer-events: none;
+  }
+  .barre > * {
+    pointer-events: auto;
+  }
+  .boutons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: start;
+    gap: var(--space-2);
+  }
+  .boutons > button,
+  .boutons :global(summary),
+  .passer {
+    min-height: 44px;
+    padding: 0 var(--space-4);
+    display: inline-flex;
+    align-items: center;
+    font: inherit;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--surface);
+    border: 2px solid var(--line);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    list-style: none;
+  }
+  .boutons :global(summary::-webkit-details-marker) {
+    display: none;
+  }
+  .boutons > button:hover,
+  .boutons :global(summary:hover) {
+    border-color: var(--lime-ink);
+  }
+  [aria-pressed='true'] {
+    background: var(--lime);
+    border-color: var(--lime);
+    color: var(--on-color);
+  }
+  .logo {
+    margin-right: auto;
+    display: inline-flex;
+    color: var(--lime);
+    border-radius: var(--radius-sm);
+  }
+
+  /* La légende devient un petit panneau sous son bouton. */
+  .boutons :global(.legende-mur) {
+    position: relative;
+    padding: 0;
+    background: none;
+  }
+  .boutons :global(.legende-mur[open] > .contenu) {
+    position: absolute;
+    top: 52px;
+    right: 0;
+    width: min(24rem, calc(100vw - 32px));
+    padding: var(--space-4) var(--space-6);
+    background: var(--surface-raised);
+    border-radius: var(--radius-lg);
+  }
+
+  /* En vue liste, la barre redevient un en-tête ordinaire. */
+  :global(html[data-vue='liste']) .barre {
+    position: static;
+    padding: var(--space-6) 0;
+  }
+
+  .passer {
+    position: fixed;
+    z-index: 6;
+    bottom: var(--space-6);
+    left: 50%;
+    translate: -50% 0;
+    background: var(--lime);
+    border-color: var(--lime);
+    color: var(--on-color);
+  }
+</style>

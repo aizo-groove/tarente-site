@@ -33,6 +33,25 @@ const url = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefine
     <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
     {url && <link rel="canonical" href={url} />}
 
+    <!-- Choix de la vue (mur ou liste) avant l'affichage, pour éviter un clignotement.
+         Liste d'office : choix mémorisé, très petit écran, appareil lent ou mouvement réduit. -->
+    <script is:inline>
+      (function () {
+        var vue;
+        try {
+          vue = localStorage.getItem('tarente-vue');
+        } catch (e) {}
+        if (vue !== 'mur' && vue !== 'liste') {
+          var petit = matchMedia('(max-width: 22rem)').matches;
+          var reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          var c = navigator.connection;
+          var lent = (navigator.hardwareConcurrency || 4) <= 2 || (c && c.saveData);
+          vue = petit || reduit || lent ? 'liste' : 'mur';
+        }
+        document.documentElement.dataset.vue = vue;
+      })();
+    </script>
+
     <!-- Partage sur les réseaux. L'image du mur sera ajoutée à l'étape 4. -->
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="fr_FR" />

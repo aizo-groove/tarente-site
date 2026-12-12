@@ -1,15 +1,20 @@
 /**
- * Le mur : met la tarente en scène et la relie à la souris, au doigt et au clavier.
+ * Le mur : met en scène la tarente et les lampes, et les relie à la souris, au doigt et au clavier.
  *
- * - Clic ou tap sur le mur : elle y va.
+ * - Clic ou tap sur le mur : la tarente y va.
  * - Flèches (quand le mur a le focus) : elle grimpe dans cette direction tant que la touche est enfoncée.
+ * - Tab : on passe de lampe en lampe, la tarente suit le focus. Entrée ouvre la fiche.
+ * - Clic sur une lampe : elle y court, et la fiche s'ouvre quand elle arrive dessous.
  * - Mouvement réduit demandé par le système : elle se téléporte au lieu de courir.
  *
  * La boucle d'animation s'arrête quand le mur n'est pas visible ou que la tarente est immobile.
  */
+import { creerFiche } from './fiche';
+import { hauteurPour, lireLampes, placerLampes, type Lampe, type Rect } from './lampes';
 import * as R from './reglages';
 import { Tarente } from './tarente';
-import { borne, pt, type Pt } from './vecteur';
+import { borne, distance, pt, type Pt } from './vecteur';
+import { creerVisite } from './visite';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -19,7 +24,13 @@ export function demarrerMur(mur: HTMLElement) {
 
   const reduit = matchMedia('(prefers-reduced-motion: reduce)');
 
-  // Calque SVG de la tarente, à la taille de la scène (1 unité = 1 pixel).
+  // ─── Scène et calque SVG de la tarente (1 unité = 1 pixel) ─────────
+  scene.tabIndex = 0;
+  scene.setAttribute('role', 'group');
+  scene.setAttribute(
+    'aria-label',
+    'Le mur. Clique dessus ou utilise les flèches pour déplacer la tarente. Tout le contenu est aussi plus bas, en liste.',
+  );
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('class', 'calque-tarente');
   svg.setAttribute('aria-hidden', 'true');
@@ -28,41 +39,138 @@ export function demarrerMur(mur: HTMLElement) {
   svg.append(calque);
   scene.append(svg);
 
+  // ─── Dimensions et placement des lampes ───────────────────────────
+  let lampes = lireLampes(mur);
+  const enseigne = mur.querySelector<HTMLElement>('.enseigne');
+  const barre = document.querySelector<HTMLElement>('[data-barre]');
   let largeur = 0;
   let hauteur = 0;
+
+  const rectDans = (el: Element | null): Rect | null => {
+    if (!el) return null;
+    const m = mur.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (!r.width) return null;
+    return { x: r.left - m.left, y: r.top - m.top, l: r.width, h: r.height };
+  };
+
   const mesurer = () => {
-    const r = scene.getBoundingClientRect();
-    largeur = r.width;
-    hauteur = r.height;
+    largeur = mur.clientWidth;
+    // Le mur grandit s'il y a beaucoup de projets pour la largeur de l'écran.
+    const ens = rectDans(enseigne);
+    const haut = (ens ? ens.y + ens.h : 160) + 40;
+    mur.style.minHeight = `${Math.ceil(hauteurPour(lampes.length, largeur, haut))}px`;
+    hauteur = mur.clientHeight;
     svg.setAttribute('viewBox', `0 0 ${largeur} ${hauteur}`);
+    const interdits = [ens, rectDans(barre)].filter((r): r is Rect => r !== null);
+    lampes = placerLampes(lampes, largeur, hauteur, Math.min(haut, hauteur * 0.35), interdits);
+    mur.dataset.place = '';
   };
   mesurer();
 
   const dansLeMur = (p: Pt): Pt =>
     pt(borne(p.x, R.MARGE_BORD, largeur - R.MARGE_BORD), borne(p.y, R.MARGE_BORD, hauteur - R.MARGE_BORD));
+  const sousLaLampe = (l: Lampe) => dansLeMur(pt(l.position.x, l.position.y + R.SOUS_LAMPE));
 
   // Elle commence en bas du mur, tête vers l'enseigne.
-  const tarente = new Tarente(calque, pt(largeur * 0.5, hauteur * 0.78));
+  const tarente = new Tarente(calque, pt(largeur * 0.5, hauteur - R.RESERVE_BAS * 0.6));
   mur.dataset.actif = '';
 
-  const allerVers = (p: Pt | null) => {
+  // ─── Fiches et lampe visée ────────────────────────────────────────
+  const fiche = creerFiche(mur);
+  /** La lampe vers laquelle elle court, et ce qu'on fera en arrivant. */
+  let visee: { lampe: Lampe; ouvrir: boolean; fin: (ok: boolean) => void; minuteur: number } | null = null;
+
+  const annulerVisee = () => {
+    if (!visee) return;
+    clearTimeout(visee.minuteur);
+    visee.fin(false);
+    visee = null;
+  };
+
+  const arriveeALaLampe = () => {
+    if (!visee) return;
+    const v = visee;
+    visee = null;
+    clearTimeout(v.minuteur);
+    if (v.ouvrir) fiche.ouvrir(v.lampe, false);
+    v.fin(true);
+  };
+
+  /** Envoie la tarente sous une lampe. Résolu quand elle y est (et la fiche ouverte si demandé). */
+  const allerALampe = (lampe: Lampe, ouvrir: boolean): Promise<boolean> => {
+    annulerVisee();
+    if (fiche.ouverte && fiche.ouverte !== lampe) fiche.fermer();
+    return new Promise((fin) => {
+      visee = {
+        lampe,
+        ouvrir,
+        fin,
+        // Filet de sécurité : la fiche s'ouvre même si elle n'est pas arrivée à temps.
+        minuteur: window.setTimeout(() => arriveeALaLampe(), R.FICHE_DELAI_MAX),
+      };
+      allerVers(sousLaLampe(lampe), lampe.position);
+    });
+  };
+
+  const verifierArrivee = () => {
+    if (visee && !tarente.aUneCible && distance(tarente.position, sousLaLampe(visee.lampe)) < 12) arriveeALaLampe();
+  };
+
+  const allerVers = (p: Pt | null, regard: Pt | null = null) => {
     if (p && reduit.matches) {
       const depuis = tarente.position;
-      tarente.teleporter(dansLeMur(p), Math.atan2(p.y - depuis.y, p.x - depuis.x));
+      const cible = dansLeMur(p);
+      if (distance(depuis, cible) > 1) tarente.teleporter(cible, Math.atan2(cible.y - depuis.y, cible.x - depuis.x));
+      tarente.allerVers(null, regard);
+      verifierArrivee();
       return;
     }
-    tarente.allerVers(p && dansLeMur(p));
+    tarente.allerVers(p && dansLeMur(p), regard);
     reveiller();
   };
+
+  // ─── Lampes : focus, clic, Entrée ─────────────────────────────────
+  for (const lampe of lampes) {
+    lampe.bouton.addEventListener('focus', () => {
+      if (visee?.lampe !== lampe && fiche.ouverte !== lampe) allerALampe(lampe, false);
+    });
+    lampe.bouton.addEventListener('click', (e) => {
+      visite.arreter();
+      if (fiche.ouverte === lampe) return fiche.fermer();
+      // Au clavier (Entrée, Espace), la fiche s'ouvre tout de suite ; à la souris, quand elle arrive.
+      const auClavier = e.detail === 0;
+      if (auClavier) {
+        fiche.ouvrir(lampe, true);
+        allerALampe(lampe, false);
+      } else {
+        allerALampe(lampe, true);
+      }
+    });
+  }
+
+  // ─── Visite guidée ────────────────────────────────────────────────
+  const boutonGuide = document.querySelector<HTMLButtonElement>('[data-guider]')!;
+  const boutonPasser = document.querySelector<HTMLButtonElement>('[data-passer]')!;
+  const visite = creerVisite({
+    lampes: () => lampes,
+    aller: (l) => allerALampe(l, true),
+    fermerFiche: () => fiche.fermer(),
+    boutonGuide,
+    boutonPasser,
+  });
 
   // ─── Souris et doigt ──────────────────────────────────────────────
   scene.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
+    visite.arreter();
+    annulerVisee();
+    fiche.fermer();
     const r = scene.getBoundingClientRect();
     allerVers(pt(e.clientX - r.left, e.clientY - r.top));
   });
 
-  // ─── Clavier ──────────────────────────────────────────────────────
+  // ─── Clavier : flèches ────────────────────────────────────────────
   const fleches: Record<string, Pt> = {
     ArrowUp: pt(0, -1),
     ArrowDown: pt(0, 1),
@@ -93,6 +201,8 @@ export function demarrerMur(mur: HTMLElement) {
     if (!(e.key in fleches)) return;
     e.preventDefault(); // ne pas faire défiler la page
     if (e.repeat && !reduit.matches) return;
+    visite.arreter();
+    annulerVisee();
     enfoncees.add(e.key);
     viserClavier();
   });
@@ -102,6 +212,7 @@ export function demarrerMur(mur: HTMLElement) {
     viserClavier();
   });
   scene.addEventListener('blur', () => {
+    if (!enfoncees.size) return;
     enfoncees.clear();
     allerVers(null);
   });
@@ -117,6 +228,7 @@ export function demarrerMur(mur: HTMLElement) {
     // Avec les flèches, la destination avance avec elle.
     if (enfoncees.size && !reduit.matches) viserClavier();
     tarente.maj(dt);
+    verifierArrivee();
     if (visible && !document.hidden && !(tarente.immobile && !enfoncees.size && !tarente.aUneCible)) {
       requestAnimationFrame(image);
     } else {
@@ -137,9 +249,15 @@ export function demarrerMur(mur: HTMLElement) {
   }).observe(scene);
   document.addEventListener('visibilitychange', reveiller);
 
+  // Changement de taille d'écran : on replace les lampes et on ramène la tarente dans le mur.
+  let attente = 0;
   new ResizeObserver(() => {
-    mesurer();
-    const p = tarente.position;
-    if (p.x > largeur - R.MARGE_BORD || p.y > hauteur - R.MARGE_BORD) tarente.teleporter(dansLeMur(p));
-  }).observe(scene);
+    clearTimeout(attente);
+    attente = window.setTimeout(() => {
+      if (mur.clientWidth === largeur) return;
+      fiche.fermer();
+      mesurer();
+      tarente.teleporter(dansLeMur(tarente.position));
+    }, 150);
+  }).observe(mur);
 }
