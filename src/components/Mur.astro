@@ -115,6 +115,7 @@ while (y < H) {
       <Lockup width="300" height="90" aria-hidden="true" />
       <span class="sr-only">Tarente</span>
     </p>
+    <p class="metier">Studio de création</p>
     <p class="signature">{SITE.signature}</p>
     <p class="aide">
       <span aria-hidden="true">Clique sur le mur, la tarente te suit.</span>
@@ -206,6 +207,12 @@ while (y < H) {
   <Colonie equipe={equipe} />
 
   <a class="vers-liste" href="#projets">Ou va droit aux projets ↓</a>
+
+  <!-- L'interphone du studio : pour les gens qui ont un projet à nous confier. -->
+  <a class="interphone" href="#studio" data-interphone>
+    <span class="interphone-nom">Studio Tarente</span>
+    <span class="interphone-appel"><span class="sonnette" aria-hidden="true"></span>Un projet ? Sonne.</span>
+  </a>
 </section>
 
 <script>
@@ -356,6 +363,81 @@ while (y < H) {
   .signature {
     margin: 0;
     color: var(--ink-muted);
+  }
+  .metier {
+    margin: calc(var(--space-2) * -1) 0 0;
+    color: var(--ink);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+  }
+
+  /* ─── L'interphone du studio, en bas à gauche du mur ─── */
+  .interphone {
+    position: absolute;
+    z-index: 3;
+    left: var(--space-6);
+    bottom: var(--space-6);
+    display: grid;
+    gap: 4px;
+    padding: 10px 14px 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-raised);
+    box-shadow:
+      inset 0 0 0 3px var(--surface-raised),
+      inset 0 0 0 4.5px color-mix(in srgb, var(--ink-muted) 60%, transparent),
+      0 4px 12px color-mix(in srgb, var(--surface) 80%, transparent);
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+  :global(html[data-theme='jour']) .interphone {
+    box-shadow:
+      inset 0 0 0 3px var(--surface-raised),
+      inset 0 0 0 4.5px color-mix(in srgb, var(--ink-muted) 60%, transparent),
+      0 4px 12px color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+  .interphone-nom {
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--surface);
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+  .interphone-appel {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 700;
+  }
+  /* La sonnette : un bouton rond, éclairé. */
+  .sonnette {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--lime);
+    box-shadow:
+      0 0 0 3px var(--surface),
+      0 0 10px color-mix(in srgb, var(--lime) 70%, transparent);
+    transition: scale 0.1s;
+  }
+  .interphone:hover .sonnette {
+    scale: 0.85;
+    box-shadow:
+      0 0 0 3px var(--surface),
+      0 0 16px var(--lime);
+  }
+  .interphone:hover .interphone-appel {
+    color: var(--lime-ink);
+  }
+  @media (max-width: 40rem) {
+    /* Sur mobile, au-dessus du lien du bas. */
+    .interphone {
+      left: 12px;
+      bottom: 64px;
+    }
   }
   @media (max-width: 40rem) {
     /* Sur mobile, la barre et le carnet occupent le haut : l'enseigne descend d'un cran. */

@@ -92,6 +92,9 @@ export function demarrerMur(mur: HTMLElement) {
     hauteur = mur.clientHeight;
     svg.setAttribute('viewBox', `0 0 ${largeur} ${hauteur}`);
     const interdits = [ens, rectDans(barre)].filter((r): r is Rect => r !== null);
+    // L'interphone du studio : aucune lampe juste au-dessus (sa plaque le cacherait).
+    const interphone = rectDans(mur.querySelector('[data-interphone]'));
+    if (interphone) interdits.push({ ...interphone, y: interphone.y - 90, h: interphone.h + 90 });
     const hautLampes = Math.min(haut, hauteur * 0.35);
     lampes = placerLampes(lampes, largeur, hauteur, hautLampes, interdits);
     // Puis la colonie, dans les coins d'ombre qui restent.

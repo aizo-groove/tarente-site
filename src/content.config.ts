@@ -68,6 +68,14 @@ const textes = defineCollection({
   loader: fichiers('textes'),
   schema: z.object({
     titre: z.string().optional(),
+    /** Pour le texte « studio » : ce qu'on propose, une carte par ligne. */
+    offres: z
+      .array(z.object({ titre: z.string(), texte: z.string() }), {
+        error: 'chaque offre a un « titre » et un « texte »',
+      })
+      .optional(),
+    /** Pour le texte « studio » : le libellé du bouton de contact. */
+    appel: z.string().optional(),
   }),
 });
 

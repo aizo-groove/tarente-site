@@ -2,8 +2,8 @@
 /**
  * La page unique du site.
  *
- * Étape 1 : la vue liste, complète et accessible. Le mur viendra plus tard
- * se poser par-dessus, sans rien retirer de ce HTML.
+ * Le HTML contient tout le contenu, en clair : accroche du studio, offre, projets, colonie, contact.
+ * Le mur (Mur.astro) se pose par-dessus, en haut, sans rien retirer de ce HTML.
  */
 import { render } from 'astro:content';
 import Base from '../layouts/Base.astro';
@@ -20,10 +20,13 @@ const projets = await chargerProjets();
 const equipe = await chargerEquipe();
 const intro = await texte('intro');
 const { Content: Intro } = await render(intro);
+const studio = await texte('studio');
+const { Content: Studio } = await render(studio);
 
 const technos = toutesLesTechnos(projets);
 const maturites = [...new Set(projets.map((p) => p.data.maturite))];
 const mailto = `mailto:${SITE.courriel}?subject=${encodeURIComponent('Je veux rejoindre la colonie')}`;
+const mailtoProjet = `mailto:${SITE.courriel}?subject=${encodeURIComponent('Un projet pour Tarente')}`;
 ---
 
 <Base>
@@ -36,6 +39,26 @@ const mailto = `mailto:${SITE.courriel}?subject=${encodeURIComponent('Je veux re
     <section class="intro" aria-labelledby="titre-intro">
       <h1 id="titre-intro">{intro.data.titre ?? SITE.nom}</h1>
       <div class="accroche"><Intro /></div>
+    </section>
+
+    <section id="studio" class="studio" aria-labelledby="titre-studio">
+      <h2 id="titre-studio">{studio.data.titre ?? 'Travailler avec nous'}</h2>
+      {
+        studio.data.offres && (
+          <ul class="offres" role="list">
+            {studio.data.offres.map((o) => (
+              <li>
+                <h3>{o.titre}</h3>
+                <p>{o.texte}</p>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+      <div class="appel">
+        <Studio />
+        <a class="bouton" href={mailtoProjet}>{studio.data.appel ?? 'Écris-nous'}</a>
+      </div>
     </section>
 
     <section id="projets" aria-labelledby="titre-projets">
@@ -112,6 +135,46 @@ const mailto = `mailto:${SITE.courriel}?subject=${encodeURIComponent('Je veux re
     max-width: 38rem;
     font-size: 1.1875rem;
     line-height: 1.75rem;
+  }
+
+  /* ─── Travailler avec nous ─── */
+  .offres {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: var(--space-4);
+    margin: 0 0 var(--space-6);
+    padding: 0;
+    list-style: none;
+  }
+  .offres li {
+    padding: var(--space-6);
+    background: var(--surface-raised);
+    border-radius: var(--radius-lg);
+    border-top: 4px solid var(--lime);
+  }
+  .offres li:nth-child(3n + 2) {
+    border-top-color: var(--corail);
+  }
+  .offres li:nth-child(3n + 3) {
+    border-top-color: var(--lagon);
+  }
+  .offres h3 {
+    margin: 0 0 var(--space-2);
+    font-size: 1.125rem;
+  }
+  .offres p {
+    margin: 0;
+    color: var(--ink-muted);
+  }
+  .appel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-6);
+  }
+  .appel :global(p) {
+    max-width: 34rem;
+    margin: 0;
   }
 
   section + section {

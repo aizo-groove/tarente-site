@@ -74,7 +74,8 @@ Ta tarente se cache toute seule quelque part sur le mur. Son motif de taches est
 ## Les autres réglages
 
 - **Adresse courriel, numéro RNA, liens des réseaux** : dans `src/config.ts`, entre les guillemets. Ce sont encore des valeurs d'exemple : à compléter avant d'annoncer le site.
-- **Accroche du site** : `src/content/textes/intro.md`.
+- **Accroche du site** (« Tarente, studio de création », juste sous le mur) : `src/content/textes/intro.md`.
+- **Ce que le studio propose** (« Travailler avec nous ») : `src/content/textes/studio.md`. Une offre = un titre + un texte ; ajoute, retire ou réécris librement. Le texte sous les offres et le libellé du bouton de contact sont dans le même fichier.
 - **Image de partage** (l'aperçu sur les réseaux) : `public/partage.jpg`, 1200 × 630 pixels. C'est une capture du mur : refais-la quand les vrais projets seront en place, puis remplace le fichier.
 - **Le comportement de la tarente et du jeu** (vitesses, nombre de papillons, délais) : `src/mur/reglages.ts`. Chaque réglage est expliqué en une ligne.
 - **Les projets d'exemple** (numéros T40-9xx) et les trois personnes d'exemple sont fictifs : supprime-les quand les vrais arrivent (sur GitHub : le fichier → **⋯ → Delete file**).

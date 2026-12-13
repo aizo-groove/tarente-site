@@ -5,7 +5,7 @@ export const SITE = {
   nom: 'Tarente',
   signature: "On s'accroche aux idées.",
   description:
-    'Tarente, studio de création : musique, clips, logiciels, jeux vidéo. On fait des choses qui se ressentent, et on les fait ensemble.',
+    'Tarente, studio de création et de design : on conçoit, développe, fait connaître et accompagne tes projets. Musique, clips, logiciels, jeux vidéo : des choses qui se ressentent.',
 
   /** Adresse pour adhérer ou proposer une idée. */
   courriel: 'bonjour@example.org',

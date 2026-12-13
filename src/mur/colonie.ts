@@ -81,11 +81,14 @@ export function creerColonie(
       let meilleure = pt(marge, bas);
       let meilleurScore = -Infinity;
       for (let essai = 0; essai < 150; essai++) {
-        // « Et toi ? » descend le mur, tout en bas, à l'écart du milieu (la tarente et le lien du bas).
-        const p = m.libre
+        // « Et toi ? » essaie d'abord de descendre le mur, tout en bas, à l'écart du milieu
+        // (la tarente et le lien du bas) ; s'il n'y a pas de place libre en bas (écran étroit),
+        // il se pose ailleurs, comme les autres.
+        const enBas = m.libre && essai < 75;
+        const p = enBas
           ? pt(marge + alea() * (largeur - 2 * marge), bas + 40)
           : pt(marge + alea() * (largeur - 2 * marge), haut + alea() * Math.max(1, bas - haut));
-        if (m.libre && Math.abs(p.x - largeur / 2) < 110) continue;
+        if (enBas && Math.abs(p.x - largeur / 2) < 110) continue;
         // Trop près d'une lampe : seulement si on ne trouve vraiment rien d'autre (écran étroit).
         const proche = Math.min(Infinity, ...placees.map((q) => distance(p, q))) - (pres(p) ? 1000 : 0);
         if (proche >= R.MEMBRE_ECART) {

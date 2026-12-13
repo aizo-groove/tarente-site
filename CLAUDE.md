@@ -135,6 +135,8 @@ Une légende de l'échelle est accessible depuis la liste ; sur le mur, chaque f
 
 ## Le reste de la page
 
+- **Le studio se vend** : Tarente est un studio de création et de design auquel on peut confier un projet (concevoir, développer, donner une voix et une image, promouvoir, accompagner). Ça se voit à trois endroits : « Studio de création » sur l'enseigne, un **interphone** sur le mur (« Studio Tarente — Un projet ? Sonne. ») qui mène à la section « Travailler avec nous », et cette section sous l'accroche, éditable dans `src/content/textes/studio.md`.
+
 - **Pas de menu sur le mur** : tout passe par le décor. L'enseigne porte le lockup, la signature, l'aide et « Ou laisse-toi guider ». La lune bascule le thème Nuit/Jour (en Jour, elle devient soleil, le mur est une façade au soleil et la tarente fait la sieste). « Passer la visite » n'apparaît que pendant la visite.
 - **Rejoins la colonie** : appel à créer avec nous ou à adhérer, avec un lien courriel (pas de formulaire à héberger).
 - **Pied de page** : « Tarente — association loi 1901 », numéro RNA (constante à compléter), liens réseaux, « Site sans cookie ».
