@@ -31,6 +31,9 @@ const FONDU = Array.from({ length: 6 }, (_, i) => ({
   o: 0.2,
 }));
 
+// Chaque plaque est posée un peu de travers, toujours de la même façon (tiré du numéro T40).
+const inclinaison = (numero: string) => (((Number(numero.replace(/\D/g, '')) * 37) % 7) - 3) * 0.6;
+
 // ─── Pierres : un motif de 480 × 300 px qui se répète ───
 const L = 480;
 const H = 300;
@@ -170,7 +173,10 @@ while (y < H) {
               <rect class="fente" x="9" y="30.5" width="30" height="3.5" rx="1.75" />
             </svg>
           </button>
-          <span class="plaque" aria-hidden="true">{p.data.titre}</span>
+          <span class="plaque" aria-hidden="true" style={`--penche:${inclinaison(p.data.numero)}deg`}>
+            <span class="plaque-numero">{p.data.numero}</span>
+            <span class="plaque-nom">{p.data.titre}</span>
+          </span>
           <Empreinte class="empreinte-visite" width="16" height="16" aria-hidden="true" />
           {Array.from({ length: PAPILLONS[p.data.maturite] ?? 0 }, (_, i) => (
             <span class="papillon" aria-hidden="true" style={`--i:${i}; --c:${i % 2 ? 1 : -1}; --d:${(2.1 + ((p.data.numero.charCodeAt(6) + i * 7) % 9) / 10).toFixed(1)}s`}>
@@ -545,24 +551,87 @@ while (y < H) {
   .applique[aria-expanded='true'] .boitier {
     stroke: var(--ink-muted);
   }
+  /* La plaque : une plaque de rue émaillée, vissée au mur sous l'applique. */
   .plaque {
     position: relative;
     z-index: 2;
-    max-width: 8.5rem;
-    padding: 2px var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--surface);
-    color: var(--ink-muted);
-    font-size: 0.8125rem;
-    line-height: 1.125rem;
-    font-weight: 500;
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    max-width: 9rem;
+    padding: 5px 18px 6px;
+    border-radius: 7px;
+    background: var(--surface-raised);
+    /* Le liseré intérieur, puis l'ombre portée sur la pierre. */
+    box-shadow:
+      inset 0 0 0 3px var(--surface-raised),
+      inset 0 0 0 4.5px color-mix(in srgb, var(--ink-muted) 70%, transparent),
+      0 3px 8px var(--ombre-plaque);
+    color: var(--ink);
     text-align: center;
+    rotate: var(--penche, 0deg);
     pointer-events: none;
+    transition: box-shadow 0.15s;
   }
+  .lampe {
+    --ombre-plaque: color-mix(in srgb, var(--surface) 80%, transparent);
+  }
+  :global(html[data-theme='jour']) .lampe {
+    --ombre-plaque: color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+  /* Les deux vis. */
+  .plaque::before,
+  .plaque::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 2.5px);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--line);
+    box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--ink) 25%, transparent);
+  }
+  .plaque::before {
+    left: 7px;
+  }
+  .plaque::after {
+    right: 7px;
+  }
+  .plaque-numero {
+    color: var(--lime-ink);
+    font-size: 0.625rem;
+    line-height: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+  .lampe[data-ambiance='corail'] .plaque-numero {
+    color: var(--corail-ink);
+  }
+  .lampe[data-ambiance='lagon'] .plaque-numero {
+    color: var(--lagon-ink);
+  }
+  .plaque-nom {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+  }
+  /* Lampe en sommeil : la plaque est passée, un peu délavée. */
+  .lampe[data-maturite='sommeil'] .plaque {
+    color: var(--ink-muted);
+    opacity: 0.75;
+  }
+  .lampe[data-maturite='sommeil'] .plaque-numero {
+    color: var(--ink-muted);
+  }
+  /* Lampe survolée, sélectionnée ou ouverte : le liseré prend la couleur de la lampe. */
   .applique:hover + .plaque,
   .applique:focus-visible + .plaque,
   .applique[aria-expanded='true'] + .plaque {
-    color: var(--ink);
+    box-shadow:
+      inset 0 0 0 3px var(--surface-raised),
+      inset 0 0 0 4.5px var(--amb),
+      0 3px 8px var(--ombre-plaque);
   }
 
   /* ─── La fiche ouverte à côté d'une lampe ─── */
@@ -648,7 +717,10 @@ while (y < H) {
     transform: scale(calc(var(--portee) * 1.15));
   }
   .lampe.mise-en-avant .plaque {
-    color: var(--ink);
+    box-shadow:
+      inset 0 0 0 3px var(--surface-raised),
+      inset 0 0 0 4.5px var(--amb),
+      0 3px 8px var(--ombre-plaque);
   }
 
   /* ─── La lune (touche-la quatre fois…) ─── */
