@@ -117,10 +117,14 @@ while (y < H) {
     </p>
     <p class="metier">Studio de création</p>
     <p class="signature">{SITE.signature}</p>
-    <p class="aide">
-      <span aria-hidden="true">Clique sur le mur, la tarente te suit.</span>
-      <button type="button" class="guider" data-guider aria-pressed="false">Ou laisse-toi guider</button>
-    </p>
+    <!-- Toute l'enseigne est un bouton : la toucher lance la visite guidée. -->
+    <button
+      type="button"
+      class="guider"
+      data-guider
+      aria-pressed="false"
+      aria-label="Laisse-toi guider : la tarente te fait visiter les projets"
+      title="Laisse-toi guider"></button>
   </div>
 
   <!-- La lune : la toucher fait passer au jour (elle devient soleil), et inversement. -->
@@ -767,39 +771,26 @@ while (y < H) {
     }
   }
 
-  .aide {
-    display: grid;
-    justify-items: center;
-    gap: 2px;
-    margin: var(--space-2) 0 0;
-    color: var(--lime-ink);
-    font-size: 0.8125rem;
-    font-weight: 500;
-  }
-  /* « Ou laisse-toi guider » : écrit sur l'enseigne, comme le reste. */
+  /* Le bouton invisible posé sur toute l'enseigne (visite guidée). */
   .guider {
-    min-height: 24px;
-    padding: 0 var(--space-2);
+    position: absolute;
+    inset: 0;
+    padding: 0;
     background: none;
     border: 0;
-    border-radius: var(--radius-sm);
-    font: inherit;
-    font-weight: 700;
-    color: var(--ink);
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+    border-radius: var(--radius-lg);
     cursor: pointer;
     pointer-events: auto;
   }
-  .guider:hover {
-    color: var(--lime-ink);
-  }
-  .guider[aria-pressed='true'] {
-    text-decoration: none;
-    color: var(--ink-muted);
-  }
-  .mur:not([data-actif]) .aide {
+  .mur:not([data-actif]) .guider {
     display: none;
+  }
+  /* Au survol, l'enseigne s'éclaire un peu : on devine qu'on peut la toucher. */
+  .enseigne {
+    transition: border-color 0.2s;
+  }
+  .enseigne:has(.guider:hover, .guider[aria-pressed='true']) {
+    border-color: color-mix(in srgb, var(--lime) 55%, var(--line));
   }
   .vers-liste {
     position: absolute;

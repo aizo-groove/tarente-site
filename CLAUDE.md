@@ -33,7 +33,7 @@ L'écran est **une façade de pierre la nuit**, éclairée par quelques lampes. 
   - **flèches du clavier** → elle grimpe dans la direction voulue ;
   - **Tab** → elle saute de lampe en lampe (navigation clavier native, voir Accessibilité).
 - Quand elle arrive sous une lampe, **elle attrape le papillon** qui tourne autour, et la **fiche du projet s'ouvre** à côté de la lampe : numéro T40, titre, résumé, maturité, technos, équipe, liens, et le texte des coulisses.
-- **Visite guidée** : un bouton « Laisse-toi guider » fait parcourir les projets par la tarente, un par un, comme un diaporama vivant. Un bouton « Passer », toujours visible, arrête tout.
+- **Visite guidée** : toucher l'enseigne (un bouton « Laisse-toi guider », invisible, posé dessus) fait parcourir les projets par la tarente, un par un, comme un diaporama vivant. Un bouton « Passer », toujours visible, arrête tout.
 - **Le mouvement doit être celui d'une vraie tarente** : petits sprints vifs, arrêts nets, immobilité totale entre deux déplacements, la tête qui pivote vers la prochaine lumière. Les pattes bougent en diagonale (patte avant gauche avec patte arrière droite). Pas de glissement mou.
 
 - **L'enseigne** : en haut du mur, une enseigne néon porte le lockup en `--lime` et la signature. Elle s'allume en grésillant au chargement (une seule fois, et pas en mouvement réduit).
@@ -57,7 +57,7 @@ Elle reste légère : elle donne envie d'explorer, mais ne bloque jamais l'accè
 - **Trace** : la tarente laisse des empreintes (le motif de la charte) qui s'estompent derrière elle. Les lampes déjà visitées gardent une petite empreinte à leur pied.
 - **Tout attrapé** : une petite récompense quand tous les projets ont été vus. La tarente fait une sortie, puis un message au ton de la marque invite à rejoindre la colonie.
 - **Œuf de Pâques « T40 »** : taper « 40 » au clavier, ou toucher quatre fois de suite une lampe éteinte, déclenche une surprise courte autour du jeu de mots quarante / tarente. À toi de proposer quelque chose de drôle et de sobre.
-- **Interdits** : pas de score compétitif, pas de chronomètre, pas de son automatique (un bouton son facultatif, coupé par défaut), pas de tutoriel bloquant. Une ligne d'aide suffit : « Clique sur le mur, la tarente te suit. »
+- **Interdits** : pas de score compétitif, pas de chronomètre, pas de son automatique (un bouton son facultatif, coupé par défaut), pas de tutoriel bloquant, pas de texte d'aide sur le mur : on découvre en cliquant (l'aide reste lisible par les lecteurs d'écran, dans le libellé du mur).
 
 ## Accessibilité et repli (non négociable)
 
@@ -137,7 +137,7 @@ Une légende de l'échelle est accessible depuis la liste ; sur le mur, chaque f
 
 - **Le studio se vend** : Tarente est un studio de création et de design auquel on peut confier un projet (concevoir, développer, donner une voix et une image, promouvoir, accompagner). Ça se voit à trois endroits : « Studio de création » sur l'enseigne, un **interphone** sur le mur (« Studio Tarente — Un projet ? Sonne. ») qui mène à la section « Travailler avec nous », et cette section sous l'accroche, éditable dans `src/content/textes/studio.md`.
 
-- **Pas de menu sur le mur** : tout passe par le décor. L'enseigne porte le lockup, la signature, l'aide et « Ou laisse-toi guider ». La lune bascule le thème Nuit/Jour (en Jour, elle devient soleil, le mur est une façade au soleil et la tarente fait la sieste). « Passer la visite » n'apparaît que pendant la visite.
+- **Pas de menu sur le mur** : tout passe par le décor. L'enseigne porte seulement le lockup, « Studio de création » et la signature ; la toucher lance la visite guidée. La lune bascule le thème Nuit/Jour (en Jour, elle devient soleil, le mur est une façade au soleil et la tarente fait la sieste). « Passer la visite » n'apparaît que pendant la visite.
 - **Rejoins la colonie** : appel à créer avec nous ou à adhérer, avec un lien courriel (pas de formulaire à héberger).
 - **Pied de page** : « Tarente — association loi 1901 », numéro RNA (constante à compléter), liens réseaux, « Site sans cookie ».
 - Métadonnées de partage (Open Graph) avec une image du mur, et favicon tiré de `tarente-mark.svg`.
