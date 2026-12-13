@@ -60,8 +60,8 @@ export const MARGE_BORD = 40;
 export const LAMPE_ESPACE = 190;
 /** Distance minimale entre deux lampes. */
 export const LAMPE_ECART_MIN = 150;
-/** Hauteur réservée en bas du mur (aide, lien vers la liste, et plus tard la colonie). */
-export const RESERVE_BAS = 170;
+/** Hauteur réservée en bas du mur (colonie, rebord, lien vers la liste). */
+export const RESERVE_BAS = 226;
 /** Où la tarente s'arrête sous une lampe (distance entre l'applique et sa tête). */
 export const SOUS_LAMPE = 88;
 /** Si elle n'est pas arrivée au bout de ce délai, la fiche s'ouvre quand même. */
@@ -70,3 +70,25 @@ export const FICHE_DELAI_MAX = 3000;
 // ─── Visite guidée ────────────────────────────────────────────────────
 /** Temps passé sur chaque fiche pendant la visite guidée. */
 export const VISITE_DUREE = 7000;
+
+// ─── Jeu ──────────────────────────────────────────────────────────────
+/** Papillons qui tournent autour d'une lampe, selon sa maturité. */
+export const PAPILLONS: Record<string, number> = {
+  oeuf: 1,
+  eclosion: 1,
+  jeune: 2,
+  adulte: 3,
+  mue: 2,
+  sommeil: 0,
+};
+/** Empreintes laissées derrière elle : combien à la fois (la charte dit 5 max) et combien de temps. */
+export const TRACES_MAX = 5;
+export const TRACE_DUREE = 1400;
+/** Insectes guides : après combien de temps sans rien faire un moucheron vient l'appâter. */
+export const GUIDE_DELAI = 9000;
+/** Quand tout a été vu, ils se font rares. */
+export const GUIDE_DELAI_FIN = 45000;
+/** Durée d'affichage des petits messages (sauf la récompense finale, qui reste). */
+export const MESSAGE_DUREE = 7000;
+/** Œuf de Pâques : nombre de tarentes qui traversent le mur. */
+export const QUARANTE = 40;

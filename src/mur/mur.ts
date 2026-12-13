@@ -6,11 +6,15 @@
  * - Tab : on passe de lampe en lampe, la tarente suit le focus. Entrée ouvre la fiche.
  * - Clic sur une lampe : elle y court, et la fiche s'ouvre quand elle arrive dessous.
  * - Mouvement réduit demandé par le système : elle se téléporte au lieu de courir.
+ * - Le jeu (papillons, carnet, empreintes, récompense, œuf de Pâques) est dans jeu.ts,
+ *   les insectes guides dans insectes.ts.
  *
  * La boucle d'animation s'arrête quand le mur n'est pas visible ou que la tarente est immobile.
  */
 import { creerColonie } from './colonie';
 import { creerFiche } from './fiche';
+import { creerGuides } from './insectes';
+import { creerJeu } from './jeu';
 import { hauteurPour, lireLampes, placerLampes, type Lampe, type Rect } from './lampes';
 import * as R from './reglages';
 import { Tarente } from './tarente';
@@ -97,6 +101,8 @@ export function demarrerMur(mur: HTMLElement) {
     visee = null;
     clearTimeout(v.minuteur);
     if (v.ouvrir) fiche.ouvrir(v.lampe, false);
+    // Elle happe un papillon de la lampe dont la fiche est ouverte.
+    if (fiche.ouverte === v.lampe) jeu.attraper(v.lampe, tarente.position);
     v.fin(true);
   };
 
@@ -116,9 +122,51 @@ export function demarrerMur(mur: HTMLElement) {
     });
   };
 
+  /** Pour la sortie finale : appelé quand elle a atteint sa destination. */
+  let surArrivee: (() => void) | null = null;
+
   const verifierArrivee = () => {
     if (visee && !tarente.aUneCible && distance(tarente.position, sousLaLampe(visee.lampe)) < 12) arriveeALaLampe();
+    if (surArrivee && !tarente.aUneCible) {
+      const fin = surArrivee;
+      surArrivee = null;
+      fin();
+    }
   };
+
+  // ─── Le jeu ───────────────────────────────────────────────────────
+  const jeu = creerJeu({
+    mur,
+    lampes: () => lampes,
+    svg,
+    // Tout attrapé : elle file sous l'enseigne.
+    sortie: () =>
+      new Promise<void>((fin) => {
+        annulerVisee();
+        const ens = rectDans(enseigne);
+        surArrivee = fin;
+        allerVers(pt(largeur / 2, ens ? ens.y + ens.h + 70 : 220), ens ? pt(largeur / 2, ens.y + ens.h) : null);
+      }),
+  });
+  fiche.quandOuverte = (lampe) => jeu.projetVu(lampe);
+  tarente.quandPose = jeu.trace;
+
+  creerGuides({
+    mur,
+    tete: () => tarente.position,
+    cible: () => {
+      // La lampe pas encore visitée la plus proche ; sinon, la place libre de la colonie.
+      const p = tarente.position;
+      const restantes = lampes.filter((l) => !l.el.classList.contains('visitee'));
+      if (restantes.length) {
+        const l = restantes.sort((a, b) => distance(a.position, p) - distance(b.position, p))[0];
+        return { point: pt(l.position.x, l.position.y + 40), fin: false };
+      }
+      const etToi = rectDans(mur.querySelector('.place-libre'));
+      return etToi ? { point: pt(etToi.x + etToi.l / 2, etToi.y + 10), fin: true } : null;
+    },
+    disponible: () => !fiche.ouverte && !visite.enCours && !visee,
+  });
 
   const allerVers = (p: Pt | null, regard: Pt | null = null) => {
     if (p && reduit.matches) {

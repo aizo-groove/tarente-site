@@ -12,6 +12,8 @@ import { SITE } from '../config';
 import { MATURITES } from '../lib/maturite';
 import type { Personne, Projet } from '../lib/contenu';
 import Colonie from './Colonie.astro';
+import Empreinte from '../../brand/logo/tarente-empreinte.svg';
+import { PAPILLONS } from '../mur/reglages';
 
 interface Props {
   projets: Projet[];
@@ -103,7 +105,20 @@ while (y < H) {
     <p class="aide" aria-hidden="true">Clique sur le mur, la tarente te suit.</p>
   </div>
 
+  <div class="lune" data-lune aria-hidden="true"></div>
+
   <div class="scene" data-scene></div>
+
+  <div class="carnet">
+    <p><span class="label">Carnet de chasse</span> Papillons attrapés : <strong data-carnet-compte>0</strong> / {projets.length}</p>
+    <button type="button" class="raz" data-carnet-raz>Remettre à zéro</button>
+  </div>
+
+  <div class="message" data-message role="status" hidden>
+    <p data-message-texte></p>
+    <a class="bouton" data-message-lien href="#rejoindre" hidden></a>
+    <button type="button" class="fermer-message" data-message-fermer aria-label="Fermer le message">×</button>
+  </div>
 
   <ul class="lampes" role="list" aria-label="Les projets, accrochés au mur">
     {
@@ -139,6 +154,18 @@ while (y < H) {
             </svg>
           </button>
           <span class="plaque" aria-hidden="true">{p.data.titre}</span>
+          <Empreinte class="empreinte-visite" width="16" height="16" aria-hidden="true" />
+          {Array.from({ length: PAPILLONS[p.data.maturite] ?? 0 }, (_, i) => (
+            <span class="papillon" aria-hidden="true" style={`--i:${i}; --d:${(2.1 + ((p.data.numero.charCodeAt(6) + i * 7) % 9) / 10).toFixed(1)}s`}>
+              <svg viewBox="-8 -8 16 16" width="14" height="14">
+                <g class="ailes">
+                  <path d="M0 -1 C-6 -7 -8 -1 -7 3 C-5 5 -2 3 0 1 Z" />
+                  <path d="M0 -1 C6 -7 8 -1 7 3 C5 5 2 3 0 1 Z" />
+                </g>
+                <ellipse cx="0" cy="0.5" rx="1.2" ry="3.4" />
+              </svg>
+            </span>
+          ))}
         </li>
       ))
     }
@@ -532,5 +559,228 @@ while (y < H) {
   }
   .lampe.mise-en-avant .plaque {
     color: var(--ink);
+  }
+
+  /* ─── La lune (touche-la quatre fois…) ─── */
+  .lune {
+    position: absolute;
+    z-index: 2;
+    top: clamp(5rem, 14vh, 8rem);
+    left: 8%;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    box-shadow: inset 11px -5px 0 0 var(--ink);
+    filter: drop-shadow(0 0 14px color-mix(in srgb, var(--ink) 35%, transparent));
+    rotate: -20deg;
+    opacity: 0.85;
+  }
+  .mur:not([data-actif]) .lune {
+    pointer-events: none;
+  }
+
+  /* ─── Papillons de nuit autour des lampes ─── */
+  .papillon {
+    position: absolute;
+    z-index: 2;
+    left: calc(50% - 7px);
+    top: calc(56px + var(--i) * 10px);
+    color: var(--ink);
+    opacity: 0.85;
+    pointer-events: none;
+  }
+  .papillon svg {
+    display: block;
+    fill: currentColor;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .papillon {
+      animation: voleter var(--d) linear infinite;
+      animation-delay: calc(var(--i) * -0.7s);
+      animation-direction: alternate;
+    }
+    .papillon:nth-of-type(even) {
+      animation-name: voleter-bis;
+    }
+    .ailes {
+      transform-origin: 0 0;
+      animation: battre 0.11s linear infinite alternate;
+    }
+  }
+  @keyframes voleter {
+    0% { translate: 0 0; rotate: 0deg; }
+    20% { translate: 26px -8px; rotate: 35deg; }
+    40% { translate: 10px 22px; rotate: 150deg; }
+    60% { translate: -24px 8px; rotate: 230deg; }
+    80% { translate: -8px -12px; rotate: 320deg; }
+    100% { translate: 4px 4px; rotate: 360deg; }
+  }
+  @keyframes voleter-bis {
+    0% { translate: 0 10px; rotate: 0deg; }
+    25% { translate: -28px -4px; rotate: -60deg; }
+    50% { translate: -6px -16px; rotate: -170deg; }
+    75% { translate: 22px 0; rotate: -260deg; }
+    100% { translate: 6px 18px; rotate: -360deg; }
+  }
+  @keyframes battre {
+    to { scale: 0.35 1; }
+  }
+  /* Happé : il file vers la tête de la tarente. */
+  .papillon.attrape {
+    animation: happe 0.24s ease-in forwards;
+  }
+  @keyframes happe {
+    to { translate: var(--hx) var(--hy); scale: 0.2; opacity: 0; }
+  }
+  .lampe[data-maturite='sommeil'] .papillon {
+    display: none;
+  }
+
+  /* Lampe déjà visitée : une petite empreinte à son pied. */
+  .empreinte-visite {
+    display: none;
+    position: relative;
+    z-index: 2;
+    margin-top: calc(-1 * var(--space-2));
+    color: var(--lime-ink);
+    opacity: 0.8;
+    rotate: 12deg;
+  }
+  .lampe.visitee .empreinte-visite {
+    display: block;
+  }
+
+  /* ─── Empreintes laissées en marchant, et les quarante tarentes ─── */
+  .scene :global(.trace) {
+    color: var(--lime);
+    animation: estompe 1.4s ease-out forwards;
+  }
+  @keyframes estompe {
+    from { opacity: 0.45; }
+    to { opacity: 0; }
+  }
+  .scene :global(.mini) {
+    color: var(--lime);
+  }
+  .scene :global(.mini.corail) {
+    color: var(--corail);
+  }
+  .scene :global(.mini.lagon) {
+    color: var(--lagon);
+  }
+
+  /* ─── Moucheron guide ─── */
+  .mur :global(.moucheron) {
+    position: absolute;
+    z-index: 3;
+    top: -6px;
+    left: -6px;
+    color: var(--ink);
+    pointer-events: none;
+  }
+  .mur :global(.moucheron svg) {
+    display: block;
+    fill: currentColor;
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ink) 60%, transparent));
+  }
+  .mur :global(.moucheron .aile) {
+    opacity: 0.6;
+  }
+
+  /* ─── Carnet de chasse ─── */
+  .carnet {
+    position: absolute;
+    z-index: 3;
+    top: var(--space-4);
+    left: var(--space-4);
+    display: none;
+    gap: 0;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+  .mur[data-actif] .carnet {
+    display: grid;
+  }
+  .carnet p {
+    margin: 0;
+    color: var(--ink-muted);
+  }
+  .carnet .label {
+    display: block;
+    color: var(--lime-ink);
+  }
+  .carnet strong {
+    color: var(--ink);
+  }
+  .raz {
+    justify-self: start;
+    min-height: 24px;
+    padding: 0;
+    background: none;
+    border: 0;
+    font: inherit;
+    color: var(--ink-muted);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+  .raz:hover {
+    color: var(--ink);
+  }
+
+  /* ─── Petits messages (récompense, œuf de Pâques) ─── */
+  .message {
+    position: absolute;
+    z-index: 5;
+    left: 50%;
+    bottom: calc(var(--space-12) * 3.5);
+    translate: -50% 0;
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+    width: min(28rem, calc(100% - 32px));
+    padding: var(--space-6) var(--space-12) var(--space-6) var(--space-6);
+    border: 2px solid var(--lime);
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
+    box-shadow: 0 12px 40px var(--surface);
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .message p {
+    margin: 0;
+    font-size: 1.1875rem;
+    line-height: 1.75rem;
+  }
+  .fermer-message {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--ink);
+    font-size: 1.5rem;
+    cursor: pointer;
+  }
+
+  /* Le néon se rallume pour fêter ça. */
+  @media (prefers-reduced-motion: no-preference) {
+    .neon:global(.rallume) {
+      animation: rallumage 1.6s steps(1, end) both;
+    }
+    @keyframes rallumage {
+      0% { opacity: 0.1; }
+      12% { opacity: 1; }
+      16% { opacity: 0.2; }
+      22% { opacity: 1; }
+      30% { opacity: 0.35; }
+      34%, 100% { opacity: 1; }
+    }
   }
 </style>

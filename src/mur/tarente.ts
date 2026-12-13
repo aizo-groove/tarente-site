@@ -112,6 +112,9 @@ export class Tarente {
   private dernierePaire: 0 | 1 = 1;
   private pattes: Patte[] = [];
 
+  /** Appelé chaque fois qu'un pied se pose (pour laisser des empreintes). */
+  quandPose?: (pied: Pt, angle: number, avant: boolean) => void;
+
   private corps: SVGPathElement[] = [];
   private tete: SVGPathElement;
 
@@ -423,7 +426,10 @@ export class Tarente {
       const k = Math.min(1, p.t / p.duree);
       p.pose = mix(p.depart, this.maison(p, avance), 1 - (1 - k) * (1 - k));
       p.angle = this.capCorps();
-      if (k >= 1) p.enLair = false;
+      if (k >= 1) {
+        p.enLair = false;
+        this.quandPose?.(p.pose, p.angle, p.avant);
+      }
     }
     // Pas de rattrapage (même à l'arrêt) : un pied trop loin du corps se décolle tout de suite.
     for (const p of this.pattes) {
