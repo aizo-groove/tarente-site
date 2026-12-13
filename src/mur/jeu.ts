@@ -7,7 +7,7 @@
  * - Traces : ses pattes arrière laissent des empreintes qui s'estompent (5 au plus, comme le veut la charte).
  *   Les lampes déjà visitées gardent une petite empreinte à leur pied.
  * - Tout attrapé : la tarente file sous l'enseigne, le néon se rallume, et on invite à rejoindre la colonie.
- * - Œuf de Pâques « T40 » : taper 40, ou toucher 4 fois de suite la lune ou une lampe éteinte.
+ * - Œuf de Pâques « T40 » : taper 40, ou toucher 4 fois de suite une lampe éteinte.
  *
  * Pas de score, pas de chrono, pas de son.
  */
@@ -204,7 +204,7 @@ export function creerJeu({ mur, lampes, svg, sortie }: Options) {
     if (tampon === '40') quarante();
   });
 
-  // Quatre touches de suite sur la lune ou sur une lampe éteinte.
+  // Quatre touches de suite sur une lampe éteinte (la lune, elle, change le thème).
   const quatreFois = (el: Element) => {
     let n = 0;
     let dernier = 0;
@@ -218,8 +218,6 @@ export function creerJeu({ mur, lampes, svg, sortie }: Options) {
       }
     });
   };
-  const lune = mur.querySelector('[data-lune]');
-  if (lune) quatreFois(lune);
   for (const l of lampes()) if (l.el.dataset.maturite === 'sommeil') quatreFois(l.bouton);
 
   return { projetVu, attraper, trace, message };

@@ -56,13 +56,13 @@ Elle reste légère : elle donne envie d'explorer, mais ne bloque jamais l'accè
 - **Insectes guides (nudges)** : des insectes (papillons de nuit, moucherons) viennent voleter près de la tarente puis filent vers une zone encore inexplorée (lampe pas encore visitée, colonie, « Rejoins la colonie »). Ils donnent envie d'y aller sans jamais y forcer : la tarente ne les suit que si le visiteur la guide. Ils se raréfient quand tout a été vu, et disparaissent en mouvement réduit.
 - **Trace** : la tarente laisse des empreintes (le motif de la charte) qui s'estompent derrière elle. Les lampes déjà visitées gardent une petite empreinte à leur pied.
 - **Tout attrapé** : une petite récompense quand tous les projets ont été vus. La tarente fait une sortie, puis un message au ton de la marque invite à rejoindre la colonie.
-- **Œuf de Pâques « T40 »** : taper « 40 » au clavier, ou toucher quatre fois de suite la lune ou une lampe éteinte, déclenche une surprise courte autour du jeu de mots quarante / tarente. À toi de proposer quelque chose de drôle et de sobre.
+- **Œuf de Pâques « T40 »** : taper « 40 » au clavier, ou toucher quatre fois de suite une lampe éteinte, déclenche une surprise courte autour du jeu de mots quarante / tarente. À toi de proposer quelque chose de drôle et de sobre.
 - **Interdits** : pas de score compétitif, pas de chronomètre, pas de son automatique (un bouton son facultatif, coupé par défaut), pas de tutoriel bloquant. Une ligne d'aide suffit : « Clique sur le mur, la tarente te suit. »
 
 ## Accessibilité et repli (non négociable)
 
 - **Le HTML de la page contient tout le contenu** sous forme de liste sémantique (projets et personnes), générée au build. Le mur est une couche visuelle par-dessus : sans JS, ou avec un lecteur d'écran, on obtient une page complète et lisible.
-- **Bouton « Voir en liste »**, toujours visible en haut : il bascule vers une vue simple (cartes de projets, filtres par maturité et par techno), et le choix est mémorisé.
+- **Immersion d'abord** : sur le mur, aucun bouton en haut. Le contenu reste à un clic : lien d'évitement « Aller aux projets » (premier élément au clavier), lien « Ou va droit aux projets » en bas du mur, et la liste complète (cartes, filtres par maturité et par techno, légende) juste en dessous. La vue liste seule (mur masqué) garde un en-tête avec « Voir le mur », et ce choix est mémorisé.
 - **Navigation clavier** : chaque lampe est un vrai élément focusable (`<button>` ou lien) dans un ordre logique. Le focus déplace la tarente, et Entrée ouvre la fiche. Le focus reste visible avec `--focus-ring`.
 - **`prefers-reduced-motion`** : la tarente se téléporte au lieu de courir, sans traces animées, et la vue liste est proposée par défaut.
 - **Mobile** : le mur fonctionne au doigt (tap pour se déplacer, fiches en panneau du bas). Sur un très petit écran ou un appareil lent, la vue liste s'affiche d'office, avec un bouton « Voir le mur ».
@@ -131,11 +131,11 @@ Six états nommés d'après la vie de la tarente. On affiche toujours le nom **e
 | `mue` | Mue | Sorti, en refonte ou nouvelle version | Lumière qui scintille doucement | 4 sur 4 + « Mue » |
 | `sommeil` | Sommeil | En pause ou archivé | Lampe éteinte | Estompé |
 
-Une légende de l'échelle est accessible en un clic depuis le mur et depuis la liste.
+Une légende de l'échelle est accessible depuis la liste ; sur le mur, chaque fiche affiche le nom de la maturité et sa signification.
 
 ## Le reste de la page
 
-- **En-tête** discret posé sur le mur : lockup en `--lime`, signature « On s'accroche aux idées. », boutons « Voir en liste », « Laisse-toi guider », thème Nuit/Jour (en Jour, le mur est une façade au soleil et la tarente fait la sieste ; à proposer).
+- **Pas de menu sur le mur** : tout passe par le décor. L'enseigne porte le lockup, la signature, l'aide et « Ou laisse-toi guider ». La lune bascule le thème Nuit/Jour (en Jour, elle devient soleil, le mur est une façade au soleil et la tarente fait la sieste). « Passer la visite » n'apparaît que pendant la visite.
 - **Rejoins la colonie** : appel à créer avec nous ou à adhérer, avec un lien courriel (pas de formulaire à héberger).
 - **Pied de page** : « Tarente — association loi 1901 », numéro RNA (constante à compléter), liens réseaux, « Site sans cookie ».
 - Métadonnées de partage (Open Graph) avec une image du mur, et favicon tiré de `tarente-mark.svg`.

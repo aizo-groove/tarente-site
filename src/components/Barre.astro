@@ -1,10 +1,11 @@
 ---
 /**
- * La barre d'outils, toujours visible en haut : bascule mur / liste, visite guidée, légende.
- * Elle n'apparaît qu'avec JavaScript (sans lui, il n'y a pas de mur à piloter).
+ * L'en-tête de la vue liste : logo, retour au mur, thème Jour / Nuit.
+ * Sur le mur, il disparaît pour l'immersion : le thème se change en touchant la lune,
+ * la visite guidée se lance depuis l'enseigne (voir Mur.astro).
+ * Il n'apparaît qu'avec JavaScript (sans lui, il n'y a pas de mur à piloter).
  */
 import Lockup from '../../brand/logo/tarente-lockup.svg';
-import LegendeMaturite from './LegendeMaturite.astro';
 ---
 
 <nav class="barre" data-barre data-avec-js hidden aria-label="Affichage">
@@ -12,8 +13,6 @@ import LegendeMaturite from './LegendeMaturite.astro';
     <Lockup height="40" width="134" aria-hidden="true" />
   </a>
   <div class="boutons">
-    <button type="button" class="seulement-mur" data-guider aria-pressed="false"><span class="long">Laisse-toi guider</span><span class="court">Visite</span></button>
-    <LegendeMaturite resume="Légende" class="seulement-mur legende-mur" />
     <button type="button" data-bascule>Voir en liste</button>
     <button type="button" class="theme" data-theme-bouton aria-pressed="false" aria-label="Thème Jour">
       <svg class="soleil" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
@@ -43,6 +42,10 @@ import LegendeMaturite from './LegendeMaturite.astro';
     align-items: center;
     gap: var(--space-4);
     pointer-events: none;
+  }
+  /* Sur le mur : rien en haut, pour l'immersion. */
+  :global(html[data-vue='mur']) .barre {
+    display: none;
   }
   .barre > * {
     pointer-events: auto;
@@ -83,18 +86,9 @@ import LegendeMaturite from './LegendeMaturite.astro';
   :global(html[data-theme='jour']) .croissant {
     display: block;
   }
-  .court {
-    display: none;
-  }
 
   @media (max-width: 40rem) {
     /* Sur mobile, les boutons tiennent sur une ligne. */
-    .long {
-      display: none;
-    }
-    .court {
-      display: inline;
-    }
     .boutons > .theme {
       width: 40px;
       padding: 0;
@@ -114,9 +108,6 @@ import LegendeMaturite from './LegendeMaturite.astro';
       padding: 0 12px;
       font-size: 0.875rem;
       white-space: nowrap;
-    }
-    .boutons :global(.legende-mur[open] > .contenu) {
-      top: 46px;
     }
   }
   .boutons :global(summary::-webkit-details-marker) {
@@ -138,21 +129,6 @@ import LegendeMaturite from './LegendeMaturite.astro';
     border-radius: var(--radius-sm);
   }
 
-  /* La légende devient un petit panneau sous son bouton. */
-  .boutons :global(.legende-mur) {
-    position: relative;
-    padding: 0;
-    background: none;
-  }
-  .boutons :global(.legende-mur[open] > .contenu) {
-    position: absolute;
-    top: 52px;
-    right: 0;
-    width: min(24rem, calc(100vw - 32px));
-    padding: var(--space-4) var(--space-6);
-    background: var(--surface-raised);
-    border-radius: var(--radius-lg);
-  }
 
   /* En vue liste, la barre redevient un en-tête ordinaire. */
   :global(html[data-vue='liste']) .barre {
