@@ -27,7 +27,7 @@ export interface Rect {
 }
 
 /** Hasard reproductible (mulberry32). */
-function hasardGraine(graine: number) {
+export function hasardGraine(graine: number) {
   let a = graine >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;

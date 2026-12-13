@@ -42,11 +42,11 @@ Le mur se **génère tout seul** à partir des fichiers de projets : les lampes 
 
 ## La colonie : les personnes du studio
 
-En bas du mur, un rebord ou une gouttière : **la colonie**. Chaque membre du studio y est une petite tarente.
+**La colonie** vit cachée sur le mur : chaque membre du studio y est une petite tarente, tapie dans l'ombre entre les lampes (placement déterministe, comme les lampes). On la découvre en y menant la tarente du studio : elle sort alors de l'ombre et son prénom apparaît. Au clavier et au lecteur d'écran, rien n'est caché : chaque personne reste un bouton focusable.
 
 - Chaque personne a **sa tarente** : la même silhouette que le logo, dans la couleur qu'elle a choisie, avec un **motif de taches unique** (tubercules) généré à partir de son prénom. Rien à dessiner pour ajouter quelqu'un.
-- Au survol, au focus ou au tap : sa tarente lève la tête, et une carte s'ouvre avec prénom, ce qu'elle aime faire (texte libre, pas de « poste »), une phrase à elle, ses liens, et **les lampes des projets auxquels elle a participé s'allument plus fort** sur le mur (principe 1 : on nomme les gens et on montre ce qu'ils ont fait ensemble).
-- Une place libre est toujours visible dans la colonie, marquée « Et toi ? », qui mène à la section pour adhérer à l'association.
+- Au clic ou au tap, la tarente du studio va la voir ; au focus (ou au survol une fois découverte) : sa tarente lève la tête, et une carte s'ouvre avec prénom, ce qu'elle aime faire (texte libre, pas de « poste »), une phrase à elle, ses liens, et **les lampes des projets auxquels elle a participé s'allument plus fort** sur le mur (principe 1 : on nomme les gens et on montre ce qu'ils ont fait ensemble).
+- Une place libre (silhouette en pointillés) est toujours visible sur le mur, marquée « Et toi ? », qui mène à la section pour adhérer à l'association.
 
 ## La couche de jeu
 

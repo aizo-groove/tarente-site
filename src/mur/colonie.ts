@@ -1,34 +1,128 @@
 /**
- * La colonie : au survol, au focus ou au tap sur une petite tarente, sa carte s'ouvre
- * et les lampes des projets auxquels la personne a participé s'allument plus fort.
+ * La colonie : une petite tarente par personne, cachée quelque part dans l'ombre du mur.
+ *
+ * - Placement : déterministe, comme les lampes (hasard « graine » tiré de l'identifiant),
+ *   dans les coins sombres, loin des lampes et des autres tarentes. Rien à placer à la main.
+ *   La place libre « Et toi ? » descend le mur, tout en bas, tête la première.
+ * - Découverte : tant que la tarente du studio n'est pas passée près d'elle, elle reste
+ *   tapie dans l'ombre, à peine visible. Une fois découverte, son prénom apparaît.
+ * - Clic ou tap : la tarente du studio va la voir, et sa carte s'ouvre à l'arrivée.
+ * - Clavier : le focus ouvre la carte tout de suite (rien n'est caché au clavier),
+ *   et la tarente du studio y court.
+ * - Quand la carte est ouverte, les lampes de ses projets s'allument plus fort.
  *
  * La carte copie celle de la liste (plus bas dans la page) : une seule source.
- * Survol et focus l'ouvrent pour un instant ; un clic ou un tap l'épingle jusqu'au prochain clic.
  */
+import { hasardGraine, type Rect } from './lampes';
+import * as R from './reglages';
+import { distance, pt, type Pt } from './vecteur';
 
-export function creerColonie(mur: HTMLElement) {
+export interface Membre {
+  el: HTMLElement;
+  /** Le bouton, ou le lien pour la place libre « Et toi ? ». */
+  cible: HTMLElement;
+  id: string;
+  position: Pt;
+  libre: boolean;
+}
+
+/** Empreinte numérique d'un texte (FNV-1a), pour la graine du placement. */
+function empreinte(texte: string): number {
+  let h = 2166136261;
+  for (const c of texte) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return h >>> 0;
+}
+
+export function creerColonie(
+  mur: HTMLElement,
+  options: {
+    /** Envoie la tarente du studio voir quelqu'un ; `ouvrir` est appelé quand elle est arrivée. */
+    allerVoir: (m: Membre, ouvrir: () => void) => void;
+  },
+) {
   const colonie = mur.querySelector<HTMLElement>('[data-colonie]');
   const carte = colonie?.querySelector<HTMLElement>('[data-carte-membre]');
-  if (!colonie || !carte) return { fermer: () => {} };
-
-  const membres = [...colonie.querySelectorAll<HTMLElement>('[data-membre]')];
+  const membres: Membre[] = colonie
+    ? [...colonie.querySelectorAll<HTMLElement>('[data-membre], [data-membre-libre]')].map((el) => ({
+        el,
+        cible: el.querySelector<HTMLElement>('button, a')!,
+        id: el.dataset.id ?? 'et-toi',
+        position: pt(-999, -999),
+        libre: el.hasAttribute('data-membre-libre'),
+      }))
+    : [];
+  const personnes = membres.filter((m) => !m.libre);
   const lampes = () => [...mur.querySelectorAll<HTMLElement>('[data-lampe]')];
-  let ouvert: HTMLElement | null = null;
+  let ouvert: Membre | null = null;
   let epingle = false;
   let minuteur = 0;
 
-  const bouton = (m: HTMLElement) => m.querySelector('button')!;
+  // ─── Placement ────────────────────────────────────────────────────
+  /**
+   * Place chaque tarente dans la zone [marge, largeur - marge] × [haut, bas], loin des lampes
+   * (de leur applique, de leur plaque et de l'endroit où l'on s'arrête dessous) et des zones interdites.
+   */
+  function placer(largeur: number, haut: number, bas: number, positionsLampes: Pt[], interdits: Rect[]) {
+    const marge = 50;
+    const placees: Pt[] = [...positionsLampes];
+    const pres = (p: Pt) =>
+      positionsLampes.some((l) => {
+        const dx = Math.abs(p.x - l.x);
+        const dy = p.y - l.y;
+        return (dx < 170 && dy > -70 && dy < 70) || (dx < 80 && dy > -70 && dy < 160);
+      }) || interdits.some((r) => p.x > r.x - 40 && p.x < r.x + r.l + 40 && p.y > r.y - 40 && p.y < r.y + r.h + 40);
 
-  function ouvrir(m: HTMLElement, epingler: boolean) {
+    // La place libre en dernier : les personnes choisissent d'abord leur coin.
+    const ordre = [...personnes].sort((a, b) => a.id.localeCompare(b.id));
+    ordre.push(...membres.filter((m) => m.libre));
+    for (const m of ordre) {
+      const alea = hasardGraine(empreinte(m.id));
+      // « Et toi ? » descend le mur, tout en bas, vers la section pour nous rejoindre.
+      const [yMin, yMax] = m.libre ? [bas - 30, bas + 10] : [haut, bas];
+      let meilleure = pt(largeur / 2, bas);
+      let meilleurScore = -Infinity;
+      for (let essai = 0; essai < 150; essai++) {
+        const p = pt(marge + alea() * (largeur - 2 * marge), yMin + alea() * Math.max(1, yMax - yMin));
+        if (pres(p)) continue;
+        const proche = Math.min(Infinity, ...placees.map((q) => distance(p, q)));
+        if (proche >= R.MEMBRE_ECART) {
+          meilleure = p;
+          break;
+        }
+        if (proche > meilleurScore) {
+          meilleurScore = proche;
+          meilleure = p;
+        }
+      }
+      placees.push(meilleure);
+      m.position = meilleure;
+      m.el.style.setProperty('--x', `${meilleure.x.toFixed(0)}px`);
+      m.el.style.setProperty('--y', `${meilleure.y.toFixed(0)}px`);
+      // Une tarente au mur peut regarder dans n'importe quelle direction.
+      m.el.style.setProperty('--angle', m.libre ? '180deg' : `${Math.round(alea() * 360)}deg`);
+    }
+  }
+
+  // ─── Découverte ───────────────────────────────────────────────────
+  const decouvrir = (m: Membre) => m.el.classList.add('decouverte');
+  const estDecouvert = (m: Membre) => m.el.classList.contains('decouverte');
+
+  /** Appelé à chaque pas de la tarente du studio : elle découvre celles qu'elle frôle. */
+  function approcher(p: Pt) {
+    for (const m of personnes) if (!estDecouvert(m) && distance(p, m.position) < R.DECOUVERTE_RAYON) decouvrir(m);
+  }
+
+  // ─── La carte ─────────────────────────────────────────────────────
+  function ouvrir(m: Membre, epingler: boolean) {
     clearTimeout(minuteur);
+    decouvrir(m);
     if (ouvert === m) {
       epingle ||= epingler;
       return;
     }
     fermer();
-    const id = m.dataset.id!;
-    const source = document.getElementById(`personne-${id}`);
-    if (!source) return;
+    const source = document.getElementById(`personne-${m.id}`);
+    if (!source || !carte) return;
 
     // Copie de la carte de la liste, sans ses identifiants (ils doivent rester uniques).
     const copie = source.cloneNode(true) as HTMLElement;
@@ -36,38 +130,40 @@ export function creerColonie(mur: HTMLElement) {
     copie.removeAttribute('aria-labelledby');
     copie.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
     copie.querySelector('h3')?.setAttribute('id', 'carte-membre-titre');
-    carte!.setAttribute('aria-labelledby', 'carte-membre-titre');
-    carte!.replaceChildren(copie);
+    carte.setAttribute('aria-labelledby', 'carte-membre-titre');
+    carte.replaceChildren(copie);
 
-    // Au-dessus de sa tarente, sans sortir de l'écran.
-    carte!.hidden = false;
-    const c = colonie!.getBoundingClientRect();
-    const r = m.getBoundingClientRect();
-    const largeur = carte!.offsetWidth;
-    const centre = r.left + r.width / 2 - c.left;
-    carte!.style.setProperty('--cx', `${Math.max(16, Math.min(centre - largeur / 2, c.width - largeur - 16))}px`);
+    // À côté de sa tarente (au-dessus, sinon en dessous), sans sortir du mur.
+    carte.hidden = false;
+    const l = carte.offsetWidth;
+    const h = carte.offsetHeight;
+    const { x, y } = m.position;
+    const cx = Math.max(16, Math.min(x - l / 2, mur.clientWidth - l - 16));
+    const cy = y - 50 - h > 16 ? y - 50 - h : Math.min(y + 56, mur.clientHeight - h - 16);
+    carte.style.setProperty('--cx', `${cx.toFixed(0)}px`);
+    carte.style.setProperty('--cy', `${cy.toFixed(0)}px`);
 
-    bouton(m).setAttribute('aria-expanded', 'true');
+    m.cible.setAttribute('aria-expanded', 'true');
     ouvert = m;
     epingle = epingler;
 
     // Ses projets s'allument plus fort, les autres s'estompent.
-    mur.dataset.personne = id;
-    for (const l of lampes()) l.classList.toggle('mise-en-avant', (l.dataset.equipe ?? '').split(' ').includes(id));
+    mur.dataset.personne = m.id;
+    for (const lampe of lampes()) lampe.classList.toggle('mise-en-avant', (lampe.dataset.equipe ?? '').split(' ').includes(m.id));
   }
 
   function fermer(rendreLeFocus = false) {
     clearTimeout(minuteur);
-    if (!ouvert) return;
+    if (!ouvert || !carte) return;
     const m = ouvert;
     ouvert = null;
     epingle = false;
-    carte!.hidden = true;
-    carte!.replaceChildren();
-    bouton(m).setAttribute('aria-expanded', 'false');
+    carte.hidden = true;
+    carte.replaceChildren();
+    m.cible.setAttribute('aria-expanded', 'false');
     delete mur.dataset.personne;
     for (const l of lampes()) l.classList.remove('mise-en-avant');
-    if (rendreLeFocus) bouton(m).focus();
+    if (rendreLeFocus) m.cible.focus();
   }
 
   /** Fermeture un peu retardée : le temps de passer de la tarente à sa carte. */
@@ -77,25 +173,46 @@ export function creerColonie(mur: HTMLElement) {
     minuteur = window.setTimeout(() => fermer(), 250);
   };
   const resteDedans = (cible: EventTarget | null) =>
-    cible instanceof Node && (carte!.contains(cible) || membres.some((m) => m.contains(cible)));
+    cible instanceof Node && (!!carte?.contains(cible) || personnes.some((m) => m.el.contains(cible)));
 
-  for (const m of membres) {
-    const b = bouton(m);
-    b.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && ouvrir(m, false));
+  for (const m of personnes) {
+    const b = m.cible;
+    // Survol à la souris : seulement pour celles déjà découvertes (les autres, il faut aller les voir).
+    b.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && estDecouvert(m) && ouvrir(m, false));
     b.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && bientotFermer());
-    b.addEventListener('focus', () => ouvrir(m, false));
+    // Focus au clavier : la carte s'ouvre tout de suite, et la tarente du studio y va.
+    b.addEventListener('focus', () => {
+      if (!b.matches(':focus-visible')) return;
+      ouvrir(m, false);
+      options.allerVoir(m, () => {});
+    });
     b.addEventListener('blur', (e) => !resteDedans(e.relatedTarget) && bientotFermer());
-    b.addEventListener('click', () => {
-      if (ouvert === m && epingle) fermer();
-      else ouvrir(m, true);
+    b.addEventListener('click', (e) => {
+      if (ouvert === m && epingle) return fermer();
+      // Au clavier, tout de suite ; à la souris ou au doigt, quand elle est arrivée.
+      if (e.detail === 0) return ouvrir(m, true);
+      if (ouvert !== m) fermer();
+      options.allerVoir(m, () => ouvrir(m, true));
     });
   }
-  carte.addEventListener('pointerenter', () => clearTimeout(minuteur));
-  carte.addEventListener('pointerleave', bientotFermer);
-  carte.addEventListener('focusout', (e) => !resteDedans(e.relatedTarget) && bientotFermer());
+  // « Et toi ? » : la tarente du studio fait aussi le déplacement, puis le lien mène à la section.
+  for (const m of membres.filter((x) => x.libre)) {
+    m.cible.addEventListener('focus', () => m.cible.matches(':focus-visible') && options.allerVoir(m, () => {}));
+  }
+  carte?.addEventListener('pointerenter', () => clearTimeout(minuteur));
+  carte?.addEventListener('pointerleave', bientotFermer);
+  carte?.addEventListener('focusout', (e) => !resteDedans(e.relatedTarget) && bientotFermer());
   mur.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && ouvert) fermer(true);
   });
 
-  return { fermer: () => fermer() };
+  return {
+    nombre: personnes.length,
+    placer,
+    approcher,
+    fermer: () => fermer(),
+    /** Les personnes pas encore découvertes (pour les insectes guides). */
+    cachees: () => personnes.filter((m) => !estDecouvert(m)),
+    libre: () => membres.find((m) => m.libre) ?? null,
+  };
 }

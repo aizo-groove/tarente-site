@@ -44,6 +44,24 @@ export function demarrerMur(mur: HTMLElement) {
   svg.append(calque);
   scene.append(svg);
 
+  /** Ce qu'on fera quand elle aura atteint sa destination (`true`), ou si on l'envoie ailleurs (`false`). */
+  let surArrivee: ((arrivee: boolean) => void) | null = null;
+
+  // ─── Colonie : les gens du studio, cachés sur le mur ──────────────
+  const colonie = creerColonie(mur, {
+    allerVoir: (m, ouvrir) => {
+      visite.arreter();
+      annulerVisee();
+      fiche.fermer();
+      surArrivee = (arrivee) => arrivee && ouvrir();
+      // Elle s'arrête juste à côté, du côté où elle arrive, et la regarde.
+      const depuis = tarente.position;
+      const d = distance(depuis, m.position) || 1;
+      const ecart = Math.min(R.PRES_DU_MEMBRE, d);
+      allerVers(pt(m.position.x + ((depuis.x - m.position.x) / d) * ecart, m.position.y + ((depuis.y - m.position.y) / d) * ecart), m.position);
+    },
+  });
+
   // ─── Dimensions et placement des lampes ───────────────────────────
   let lampes = lireLampes(mur);
   const enseigne = mur.querySelector<HTMLElement>('.enseigne');
@@ -64,16 +82,27 @@ export function demarrerMur(mur: HTMLElement) {
     // Le mur grandit s'il y a beaucoup de projets pour la largeur de l'écran.
     const ens = rectDans(enseigne);
     const haut = (ens ? ens.y + ens.h : 160) + 40;
-    mur.style.minHeight = `${Math.ceil(hauteurPour(lampes.length, largeur, haut))}px`;
+    // (Chaque personne de la colonie compte pour une demi-lampe.)
+    mur.style.minHeight = `${Math.ceil(hauteurPour(lampes.length + colonie.nombre / 2, largeur, haut))}px`;
     hauteur = mur.clientHeight;
     svg.setAttribute('viewBox', `0 0 ${largeur} ${hauteur}`);
     const interdits = [ens, rectDans(barre)].filter((r): r is Rect => r !== null);
-    lampes = placerLampes(lampes, largeur, hauteur, Math.min(haut, hauteur * 0.35), interdits);
+    const hautLampes = Math.min(haut, hauteur * 0.35);
+    lampes = placerLampes(lampes, largeur, hauteur, hautLampes, interdits);
+    // Puis la colonie, dans les coins d'ombre qui restent.
+    const coins = [rectDans(mur.querySelector('.carnet')), rectDans(mur.querySelector('.lune'))];
+    colonie.placer(
+      largeur,
+      hautLampes - 20,
+      hauteur - R.RESERVE_BAS,
+      lampes.map((l) => l.position),
+      [...interdits, ...coins.filter((r): r is Rect => r !== null)],
+    );
     mur.dataset.place = '';
   };
   mesurer();
 
-  // La tarente reste au-dessus du rebord de la colonie.
+  // La tarente reste au-dessus du lien du bas.
   const dansLeMur = (p: Pt): Pt =>
     pt(borne(p.x, R.MARGE_BORD, largeur - R.MARGE_BORD), borne(p.y, R.MARGE_BORD, hauteur - R.RESERVE_BAS + 20));
   const sousLaLampe = (l: Lampe) => dansLeMur(pt(l.position.x, l.position.y + R.SOUS_LAMPE));
@@ -82,13 +111,18 @@ export function demarrerMur(mur: HTMLElement) {
   const tarente = new Tarente(calque, pt(largeur * 0.5, hauteur - R.RESERVE_BAS - 20));
   mur.dataset.actif = '';
 
-  // ─── Fiches, colonie et lampe visée ───────────────────────────────
+  // ─── Fiches et lampe visée ────────────────────────────────────────
   const fiche = creerFiche(mur);
-  const colonie = creerColonie(mur);
   /** La lampe vers laquelle elle court, et ce qu'on fera en arrivant. */
   let visee: { lampe: Lampe; ouvrir: boolean; fin: (ok: boolean) => void; minuteur: number } | null = null;
 
   const annulerVisee = () => {
+    // Ce qui était prévu à l'arrivée (voir quelqu'un, la sortie finale) est annulé aussi.
+    if (surArrivee) {
+      const fin = surArrivee;
+      surArrivee = null;
+      fin(false);
+    }
     if (!visee) return;
     clearTimeout(visee.minuteur);
     visee.fin(false);
@@ -122,15 +156,13 @@ export function demarrerMur(mur: HTMLElement) {
     });
   };
 
-  /** Pour la sortie finale : appelé quand elle a atteint sa destination. */
-  let surArrivee: (() => void) | null = null;
-
   const verifierArrivee = () => {
+    colonie.approcher(tarente.position);
     if (visee && !tarente.aUneCible && distance(tarente.position, sousLaLampe(visee.lampe)) < 12) arriveeALaLampe();
     if (surArrivee && !tarente.aUneCible) {
       const fin = surArrivee;
       surArrivee = null;
-      fin();
+      fin(true);
     }
   };
 
@@ -144,7 +176,7 @@ export function demarrerMur(mur: HTMLElement) {
       new Promise<void>((fin) => {
         annulerVisee();
         const ens = rectDans(enseigne);
-        surArrivee = fin;
+        surArrivee = () => fin();
         allerVers(pt(largeur / 2, ens ? ens.y + ens.h + 70 : 220), ens ? pt(largeur / 2, ens.y + ens.h) : null);
       }),
   });
@@ -155,15 +187,20 @@ export function demarrerMur(mur: HTMLElement) {
     mur,
     tete: () => tarente.position,
     cible: () => {
-      // La lampe pas encore visitée la plus proche ; sinon, la place libre de la colonie.
+      // La lampe pas encore visitée la plus proche ; puis quelqu'un de la colonie
+      // pas encore découvert ; sinon, la place libre « Et toi ? ».
       const p = tarente.position;
+      const plusProche = <T extends { position: Pt }>(liste: T[]) =>
+        liste.sort((a, b) => distance(a.position, p) - distance(b.position, p))[0];
       const restantes = lampes.filter((l) => !l.el.classList.contains('visitee'));
       if (restantes.length) {
-        const l = restantes.sort((a, b) => distance(a.position, p) - distance(b.position, p))[0];
+        const l = plusProche(restantes);
         return { point: pt(l.position.x, l.position.y + 40), fin: false };
       }
-      const etToi = rectDans(mur.querySelector('.place-libre'));
-      return etToi ? { point: pt(etToi.x + etToi.l / 2, etToi.y + 10), fin: true } : null;
+      const cachees = colonie.cachees();
+      if (cachees.length) return { point: plusProche(cachees).position, fin: false };
+      const etToi = colonie.libre();
+      return etToi ? { point: etToi.position, fin: true } : null;
     },
     disponible: () => !fiche.ouverte && !visite.enCours && !visee,
   });

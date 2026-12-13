@@ -1,8 +1,9 @@
 ---
 /**
- * La colonie : en bas du mur, sur un rebord de pierre, une petite tarente par personne.
+ * La colonie : une petite tarente par personne, cachée quelque part dans l'ombre du mur.
  * Même silhouette que le logo, dans la couleur choisie, avec des taches générées depuis le prénom.
- * Au survol, au focus ou au tap, elle lève la tête et sa carte s'ouvre (voir src/mur/colonie.ts).
+ * On la découvre en y menant la tarente du studio ; sa carte s'ouvre alors (voir src/mur/colonie.ts).
+ * Au clavier et au lecteur d'écran, chaque personne reste un bouton, dans l'ordre, sans rien à chercher.
  */
 import logo from '../../brand/logo/tarente-mark.svg?raw';
 import { motifDe } from '../lib/motif';
@@ -20,11 +21,11 @@ const corps = interieur.replace(tete, '');
 ---
 
 <div class="colonie" data-colonie>
-  <p class="sr-only" id="titre-colonie-mur">La colonie : les gens de Tarente</p>
+  <p class="sr-only" id="titre-colonie-mur">La colonie : les gens de Tarente, cachés sur le mur</p>
   <ul role="list" aria-labelledby="titre-colonie-mur">
     {
       equipe.map((p) => {
-        const { taches, inclinaison } = motifDe(p.data.prenom);
+        const { taches } = motifDe(p.data.prenom);
         return (
           <li class:list={['membre', `couleur-${p.data.couleur}`]} data-membre data-id={p.id}>
             <button
@@ -33,7 +34,7 @@ const corps = interieur.replace(tete, '');
               aria-controls="carte-membre"
               aria-label={`${p.data.prenom} : sa carte et ses projets`}
             >
-              <svg viewBox="0 0 120 120" width="64" height="64" aria-hidden="true" focusable="false" style={`rotate: ${inclinaison.toFixed(1)}deg`}>
+              <svg viewBox="0 0 120 120" width="56" height="56" aria-hidden="true" focusable="false">
                 <g fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
                   <g set:html={corps} />
                   <g class="tete">
@@ -49,62 +50,62 @@ const corps = interieur.replace(tete, '');
         );
       })
     }
-    <li class="membre place-libre">
+    <li class="membre place-libre" data-membre-libre>
       <a href="#rejoindre">
-        <svg viewBox="0 0 120 120" width="64" height="64" aria-hidden="true" focusable="false">
-          <g fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" set:html={interieur} />
+        <svg viewBox="0 0 120 120" width="56" height="56" aria-hidden="true" focusable="false">
+          <g fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round" set:html={interieur} />
         </svg>
         <span class="prenom">Et toi ?</span>
       </a>
     </li>
   </ul>
-  <div class="rebord" aria-hidden="true"></div>
 
   <div class="carte-membre" id="carte-membre" data-carte-membre role="dialog" aria-label="Carte" hidden></div>
 </div>
 
 <style>
+  /* Un calque posé sur tout le mur : chaque tarente y est placée par src/mur/colonie.ts. */
   .colonie {
     position: absolute;
     z-index: 3;
-    left: 0;
-    right: 0;
-    bottom: 120px;
+    inset: 0;
     display: none;
     pointer-events: none;
   }
-  :global(.mur[data-actif]) .colonie {
+  :global(.mur[data-place]) .colonie {
     display: block;
   }
   ul {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    justify-content: center;
-    align-items: end;
-    gap: var(--space-4);
-    padding: var(--space-2) var(--space-4) 0;
-    margin-bottom: -14px; /* les tarentes sont posées sur le rebord */
-    overflow-x: auto;
-    pointer-events: auto;
-    scrollbar-width: none;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
   .membre {
-    flex: none;
+    position: absolute;
+    left: calc(var(--x, -100px) - 32px);
+    top: calc(var(--y, -100px) - 32px);
     display: grid;
     justify-items: center;
+    width: 64px;
+    pointer-events: auto;
   }
   .membre button,
   .membre a {
     display: grid;
     justify-items: center;
-    padding: var(--space-1);
+    padding: 4px;
     background: none;
     border: 0;
     border-radius: var(--radius-sm);
     color: inherit;
     text-decoration: none;
     cursor: pointer;
+  }
+  .membre svg {
+    rotate: var(--angle, 0deg);
+    transition:
+      opacity 0.6s ease-out,
+      filter 0.6s ease-out;
   }
   .couleur-lime {
     color: var(--lime);
@@ -120,24 +121,35 @@ const corps = interieur.replace(tete, '');
     opacity: 0.32;
   }
 
+  /* Pas encore découverte : tapie dans l'ombre, à peine visible. */
+  .membre:not(.decouverte, .place-libre) svg {
+    opacity: 0.2;
+    filter: saturate(0.3) brightness(0.6);
+  }
+  .membre:not(.decouverte, .place-libre) button:hover svg {
+    opacity: 0.38;
+  }
+
   /* Elle lève la tête. */
   .tete {
     transform-origin: 60px 40px;
     transition: transform 0.12s ease-out;
   }
-  .membre button:hover .tete,
+  .decouverte button:hover .tete,
   .membre button:focus-visible .tete,
   .membre button[aria-expanded='true'] .tete {
     transform: translateY(-5px) scale(1.08);
   }
   @media (prefers-reduced-motion: reduce) {
-    .tete {
+    .tete,
+    .membre svg {
       transition: none;
     }
   }
 
   .prenom {
-    order: -1;
+    position: absolute;
+    top: 100%;
     padding: 0 var(--space-2);
     border-radius: var(--radius-pill);
     background: var(--surface);
@@ -145,41 +157,62 @@ const corps = interieur.replace(tete, '');
     font-size: 0.8125rem;
     font-weight: 700;
     line-height: 1.25rem;
+    white-space: nowrap;
+  }
+  .membre:not(.decouverte, .place-libre) .prenom {
+    visibility: hidden;
   }
   .membre:has(button:hover, button:focus-visible, button[aria-expanded='true']) .prenom {
     color: var(--ink);
   }
 
-  /* La place libre : une silhouette en creux, et l'invitation. */
+  /* La place libre : une silhouette en pointillés, et l'invitation. */
   .place-libre a {
-    color: var(--line);
+    color: var(--ink-muted);
+  }
+  /* Dans le logo, la tête et le bout des doigts n'ont pas de contour : on leur en donne un. */
+  .place-libre path[fill-rule],
+  .place-libre circle {
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-dasharray: 5 4;
+  }
+  .place-libre circle {
+    stroke-width: 1.5;
+    stroke-dasharray: none;
   }
   .place-libre .prenom {
     color: var(--lime-ink);
   }
   .place-libre a:hover {
-    color: var(--ink-muted);
+    color: var(--ink);
   }
 
-  /* Le rebord de pierre sur lequel la colonie est posée. */
-  .rebord {
-    height: 18px;
-    background: var(--surface-raised);
-    border-top: 2px solid var(--line);
-    box-shadow: 0 10px 24px var(--surface);
-  }
-
-  /* La carte d'une personne, au-dessus de sa tarente. */
+  /* La carte d'une personne, à côté de sa tarente. */
   .carte-membre {
     position: absolute;
     z-index: 2;
-    bottom: calc(100% + var(--space-6));
-    left: var(--cx, 50%);
+    left: var(--cx, 16px);
+    top: var(--cy, 16px);
     width: min(22rem, calc(100vw - 32px));
     pointer-events: auto;
     border-radius: var(--radius-lg);
     box-shadow: 0 12px 40px var(--surface);
     user-select: text;
     -webkit-user-select: text;
+  }
+  @media (max-width: 40rem) {
+    /* Sur mobile, la carte monte du bas de l'écran, comme les fiches. */
+    .carte-membre {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: auto;
+      bottom: 0;
+      width: auto;
+      max-height: 75svh;
+      overflow-y: auto;
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
   }
 </style>

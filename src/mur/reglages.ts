@@ -60,12 +60,20 @@ export const MARGE_BORD = 40;
 export const LAMPE_ESPACE = 190;
 /** Distance minimale entre deux lampes. */
 export const LAMPE_ECART_MIN = 150;
-/** Hauteur réservée en bas du mur (colonie, rebord, lien vers la liste). */
-export const RESERVE_BAS = 226;
+/** Hauteur réservée en bas du mur (point de départ de la tarente, lien vers la liste). */
+export const RESERVE_BAS = 150;
 /** Où la tarente s'arrête sous une lampe (distance entre l'applique et sa tête). */
 export const SOUS_LAMPE = 88;
 /** Si elle n'est pas arrivée au bout de ce délai, la fiche s'ouvre quand même. */
 export const FICHE_DELAI_MAX = 3000;
+
+// ─── Colonie ──────────────────────────────────────────────────────────
+/** Distance minimale entre une tarente de la colonie et une lampe ou une autre tarente. */
+export const MEMBRE_ECART = 140;
+/** La tarente du studio découvre une personne cachée quand elle passe à moins de cette distance. */
+export const DECOUVERTE_RAYON = 110;
+/** Où elle s'arrête quand on l'envoie voir quelqu'un (distance entre les deux). */
+export const PRES_DU_MEMBRE = 56;
 
 // ─── Visite guidée ────────────────────────────────────────────────────
 /** Temps passé sur chaque fiche pendant la visite guidée. */
