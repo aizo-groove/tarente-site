@@ -9,6 +9,8 @@
  * - Le jeu (papillons, carnet, empreintes, récompense, œuf de Pâques) est dans jeu.ts,
  *   les insectes guides dans insectes.ts.
  *
+ * - Thème Jour : lampes éteintes, et la tarente fait la sieste dès qu'on la laisse tranquille.
+ *
  * La boucle d'animation s'arrête quand le mur n'est pas visible ou que la tarente est immobile.
  */
 import { creerColonie } from './colonie';
@@ -62,6 +64,9 @@ export function demarrerMur(mur: HTMLElement) {
     },
   });
 
+  /** Où la tarente du studio attend au début : en bas, au milieu. */
+  const depart = () => pt(largeur * 0.5, hauteur - R.RESERVE_BAS - 20);
+
   // ─── Dimensions et placement des lampes ───────────────────────────
   let lampes = lireLampes(mur);
   const enseigne = mur.querySelector<HTMLElement>('.enseigne');
@@ -97,6 +102,7 @@ export function demarrerMur(mur: HTMLElement) {
       hauteur - R.RESERVE_BAS,
       lampes.map((l) => l.position),
       [...interdits, ...coins.filter((r): r is Rect => r !== null)],
+      depart(),
     );
     mur.dataset.place = '';
   };
@@ -108,7 +114,7 @@ export function demarrerMur(mur: HTMLElement) {
   const sousLaLampe = (l: Lampe) => dansLeMur(pt(l.position.x, l.position.y + R.SOUS_LAMPE));
 
   // Elle commence en bas du mur, tête vers l'enseigne.
-  const tarente = new Tarente(calque, pt(largeur * 0.5, hauteur - R.RESERVE_BAS - 20));
+  const tarente = new Tarente(calque, depart());
   mur.dataset.actif = '';
 
   // ─── Fiches et lampe visée ────────────────────────────────────────
@@ -205,13 +211,40 @@ export function demarrerMur(mur: HTMLElement) {
     disponible: () => !fiche.ouverte && !visite.enCours && !visee,
   });
 
+  // ─── Thème Jour : la sieste ───────────────────────────────────────
+  const sieste = document.createElement('div');
+  sieste.className = 'sieste';
+  sieste.setAttribute('aria-hidden', 'true');
+  sieste.hidden = true;
+  sieste.innerHTML = '<span>z</span><span>z</span><span>z</span>';
+  scene.append(sieste);
+  let minuteurSieste = 0;
+  const reveil = () => {
+    clearTimeout(minuteurSieste);
+    sieste.hidden = true;
+  };
+  const prevoirSieste = () => {
+    reveil();
+    minuteurSieste = window.setTimeout(() => {
+      if (document.documentElement.dataset.theme !== 'jour' || tarente.aUneCible) return;
+      const p = tarente.position;
+      sieste.style.setProperty('--x', `${(p.x + 16).toFixed(0)}px`);
+      sieste.style.setProperty('--y', `${(p.y - 44).toFixed(0)}px`);
+      sieste.hidden = false;
+    }, R.SIESTE_DELAI);
+  };
+  new MutationObserver(prevoirSieste).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  prevoirSieste();
+
   const allerVers = (p: Pt | null, regard: Pt | null = null) => {
+    if (p) reveil();
     if (p && reduit.matches) {
       const depuis = tarente.position;
       const cible = dansLeMur(p);
       if (distance(depuis, cible) > 1) tarente.teleporter(cible, Math.atan2(cible.y - depuis.y, cible.x - depuis.x));
       tarente.allerVers(null, regard);
       verifierArrivee();
+      prevoirSieste();
       return;
     }
     tarente.allerVers(p && dansLeMur(p), regard);
@@ -322,6 +355,7 @@ export function demarrerMur(mur: HTMLElement) {
       requestAnimationFrame(image);
     } else {
       enCours = false;
+      prevoirSieste();
     }
   };
 

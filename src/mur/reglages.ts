@@ -44,7 +44,7 @@ export const FOULEE = 30;
 export const PAS_MIN = 35;
 export const PAS_MAX = 110;
 /** Longueur de chaque moitié de patte (bras + avant-bras), en unités du logo. */
-export const PATTE_AVANT = 13;
+export const PATTE_AVANT = 14;
 export const PATTE_ARRIERE = 13;
 /** Ondulation du corps pendant la course, en unités du logo. */
 export const ONDULATION = 4;
@@ -74,6 +74,10 @@ export const MEMBRE_ECART = 140;
 export const DECOUVERTE_RAYON = 110;
 /** Où elle s'arrête quand on l'envoie voir quelqu'un (distance entre les deux). */
 export const PRES_DU_MEMBRE = 56;
+
+// ─── Thème Jour ───────────────────────────────────────────────────────
+/** En plein jour, la tarente s'endort (des « z » s'envolent) après ce délai d'immobilité. */
+export const SIESTE_DELAI = 2500;
 
 // ─── Visite guidée ────────────────────────────────────────────────────
 /** Temps passé sur chaque fiche pendant la visite guidée. */

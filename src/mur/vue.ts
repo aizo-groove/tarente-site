@@ -11,6 +11,34 @@ export function vueActuelle(): Vue {
   return document.documentElement.dataset.vue === 'liste' ? 'liste' : 'mur';
 }
 
+export const CLE_THEME = 'tarente-theme';
+
+/** Le bouton soleil / lune : Nuit (par défaut) ou Jour, mémorisé dans le navigateur. */
+export function brancherTheme(bouton: HTMLButtonElement | null) {
+  if (!bouton) return;
+  const racine = document.documentElement;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const afficher = () => {
+    const jour = racine.dataset.theme === 'jour';
+    bouton.setAttribute('aria-pressed', String(jour));
+    bouton.setAttribute('aria-label', 'Thème Jour');
+    bouton.title = jour ? 'Revenir à la nuit' : 'Passer au jour';
+    meta?.setAttribute('content', jour ? '#F6F2E9' : '#0E1411');
+  };
+  bouton.addEventListener('click', () => {
+    const jour = racine.dataset.theme !== 'jour';
+    if (jour) racine.dataset.theme = 'jour';
+    else delete racine.dataset.theme;
+    try {
+      localStorage.setItem(CLE_THEME, jour ? 'jour' : 'nuit');
+    } catch {
+      /* navigation privée : on ne mémorise pas */
+    }
+    afficher();
+  });
+  afficher();
+}
+
 export function brancherBascule(boutons: HTMLButtonElement[], quandMur: () => void) {
   const afficher = () => {
     const vue = vueActuelle();

@@ -62,9 +62,10 @@ export function creerColonie(
    * Place chaque tarente dans la zone [marge, largeur - marge] × [haut, bas], loin des lampes
    * (de leur applique, de leur plaque et de l'endroit où l'on s'arrête dessous) et des zones interdites.
    */
-  function placer(largeur: number, haut: number, bas: number, positionsLampes: Pt[], interdits: Rect[]) {
+  function placer(largeur: number, haut: number, bas: number, positionsLampes: Pt[], interdits: Rect[], depart: Pt) {
     const marge = 50;
-    const placees: Pt[] = [...positionsLampes];
+    // On évite aussi l'endroit où la tarente du studio attend au début.
+    const placees: Pt[] = [...positionsLampes, depart];
     const pres = (p: Pt) =>
       positionsLampes.some((l) => {
         const dx = Math.abs(p.x - l.x);
@@ -77,14 +78,16 @@ export function creerColonie(
     ordre.push(...membres.filter((m) => m.libre));
     for (const m of ordre) {
       const alea = hasardGraine(empreinte(m.id));
-      // « Et toi ? » descend le mur, tout en bas, vers la section pour nous rejoindre.
-      const [yMin, yMax] = m.libre ? [bas - 30, bas + 10] : [haut, bas];
-      let meilleure = pt(largeur / 2, bas);
+      let meilleure = pt(marge, bas);
       let meilleurScore = -Infinity;
       for (let essai = 0; essai < 150; essai++) {
-        const p = pt(marge + alea() * (largeur - 2 * marge), yMin + alea() * Math.max(1, yMax - yMin));
-        if (pres(p)) continue;
-        const proche = Math.min(Infinity, ...placees.map((q) => distance(p, q)));
+        // « Et toi ? » descend le mur, tout en bas, à l'écart du milieu (la tarente et le lien du bas).
+        const p = m.libre
+          ? pt(marge + alea() * (largeur - 2 * marge), bas + 40)
+          : pt(marge + alea() * (largeur - 2 * marge), haut + alea() * Math.max(1, bas - haut));
+        if (m.libre && Math.abs(p.x - largeur / 2) < 110) continue;
+        // Trop près d'une lampe : seulement si on ne trouve vraiment rien d'autre (écran étroit).
+        const proche = Math.min(Infinity, ...placees.map((q) => distance(p, q))) - (pres(p) ? 1000 : 0);
         if (proche >= R.MEMBRE_ECART) {
           meilleure = p;
           break;

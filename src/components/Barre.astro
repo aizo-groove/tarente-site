@@ -12,9 +12,20 @@ import LegendeMaturite from './LegendeMaturite.astro';
     <Lockup height="40" width="134" aria-hidden="true" />
   </a>
   <div class="boutons">
-    <button type="button" class="seulement-mur" data-guider aria-pressed="false">Laisse-toi guider</button>
+    <button type="button" class="seulement-mur" data-guider aria-pressed="false"><span class="long">Laisse-toi guider</span><span class="court">Visite</span></button>
     <LegendeMaturite resume="Légende" class="seulement-mur legende-mur" />
     <button type="button" data-bascule>Voir en liste</button>
+    <button type="button" class="theme" data-theme-bouton aria-pressed="false" aria-label="Thème Jour">
+      <svg class="soleil" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="4.5" fill="currentColor" />
+        <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" />
+        </g>
+      </svg>
+      <svg class="croissant" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+        <path d="M15.5 3.5a8.5 8.5 0 1 0 5 13.6A7 7 0 0 1 15.5 3.5Z" fill="currentColor" />
+      </svg>
+    </button>
   </div>
 </nav>
 
@@ -58,6 +69,55 @@ import LegendeMaturite from './LegendeMaturite.astro';
     border-radius: var(--radius-pill);
     cursor: pointer;
     list-style: none;
+  }
+  /* Le bouton de thème : un soleil la nuit (pour passer au Jour), une lune le jour. */
+  .boutons > .theme {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .croissant,
+  :global(html[data-theme='jour']) .soleil {
+    display: none;
+  }
+  :global(html[data-theme='jour']) .croissant {
+    display: block;
+  }
+  .court {
+    display: none;
+  }
+
+  @media (max-width: 40rem) {
+    /* Sur mobile, les boutons tiennent sur une ligne. */
+    .long {
+      display: none;
+    }
+    .court {
+      display: inline;
+    }
+    .boutons > .theme {
+      width: 40px;
+      padding: 0;
+    }
+    .barre {
+      top: 12px;
+      left: 12px;
+      right: 12px;
+    }
+    .boutons {
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+    .boutons > button,
+    .boutons :global(summary) {
+      min-height: 40px;
+      padding: 0 12px;
+      font-size: 0.875rem;
+      white-space: nowrap;
+    }
+    .boutons :global(.legende-mur[open] > .contenu) {
+      top: 46px;
+    }
   }
   .boutons :global(summary::-webkit-details-marker) {
     display: none;

@@ -19,6 +19,8 @@ interface Props {
 const { titre = `${SITE.nom}, studio de création`, description = SITE.description } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const url = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+// L'image de partage : une capture du mur (public/partage.jpg), avec une adresse complète.
+const image = Astro.site ? new URL(`${base}partage.jpg`, Astro.site).href : undefined;
 ---
 
 <!doctype html>
@@ -49,17 +51,26 @@ const url = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefine
           vue = petit || reduit || lent ? 'liste' : 'mur';
         }
         document.documentElement.dataset.vue = vue;
+
+        // Thème : Nuit par défaut (le thème de la marque), Jour si on l'a choisi.
+        try {
+          if (localStorage.getItem('tarente-theme') === 'jour') document.documentElement.dataset.theme = 'jour';
+        } catch (e) {}
       })();
     </script>
 
-    <!-- Partage sur les réseaux. L'image du mur sera ajoutée à l'étape 4. -->
+    <!-- Partage sur les réseaux, avec une capture du mur. -->
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:site_name" content={SITE.nom} />
     <meta property="og:title" content={titre} />
     <meta property="og:description" content={description} />
     {url && <meta property="og:url" content={url} />}
-    <meta name="twitter:card" content="summary" />
+    {image && <meta property="og:image" content={image} />}
+    {image && <meta property="og:image:width" content="1200" />}
+    {image && <meta property="og:image:height" content="630" />}
+    {image && <meta property="og:image:alt" content="Le mur de Tarente la nuit : une enseigne néon, des lampes colorées et une tarente verte." />}
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <slot />

@@ -90,6 +90,8 @@ interface Patte extends Anatomie {
   t: number;
   duree: number;
   trait: SVGPathElement;
+  /** Avant seulement : la barre des épaules (le haut du T du logo), plus épaisse que la patte. */
+  barre: SVGPathElement | null;
   doigts: SVGPathElement;
   pelotes: SVGPathElement;
 }
@@ -143,12 +145,15 @@ export class Tarente {
         t: 0,
         duree: 0,
         trait: chemin('trait'),
+        barre: a.avant ? chemin('trait') : null,
         doigts: chemin('trait'),
         pelotes: chemin('plein'),
       };
-      p.trait.setAttribute('stroke-width', f((a.avant ? 11 : 8) * E));
+      p.trait.setAttribute('stroke-width', f((a.avant ? 8 : 7.5) * E));
       p.doigts.setAttribute('stroke-width', f((a.avant ? 3.6 : 3) * E));
+      if (p.barre) p.barre.setAttribute('stroke-width', f(12 * E));
       calque.append(p.trait, p.doigts, p.pelotes);
+      if (p.barre) calque.append(p.barre);
       this.pattes.push(p);
     }
     for (const [, , epaisseur] of TRONCONS) {
@@ -402,8 +407,8 @@ export class Tarente {
   /** Où le pied voudrait être ; `avance` le décale vers l'avant (en course, il anticipe). */
   private maison(p: Patte, avance: number): Pt {
     const r = this.repereA(p.avant ? S_EPAULES : S_HANCHES);
-    const lat = (p.avant ? 34 : 17) * p.cote * E;
-    const av = (p.avant ? 7 : -9) * E + avance;
+    const lat = (p.avant ? 36 : 17) * p.cote * E;
+    const av = (p.avant ? 9 : -9) * E + avance;
     return dans(r, lat, av);
   }
 
@@ -451,8 +456,7 @@ export class Tarente {
 
   /**
    * Coude ou genou : deux segments de même longueur entre la racine et le pied.
-   * Renvoie le pied (rapproché s'il est hors de portée) et le point de contrôle
-   * d'une courbe qui passe par l'articulation.
+   * Renvoie le pied (rapproché s'il est hors de portée) et l'articulation.
    */
   private articulation(p: Patte, racine: Pt, r: Repere) {
     let pied = p.pose;
@@ -467,8 +471,7 @@ export class Tarente {
     const prefere = plus(fois(r.droite, p.cote), fois(r.avant, p.avant ? -0.6 : 0.6));
     let n = { x: -v.y / d, y: v.x / d };
     if (n.x * prefere.x + n.y * prefere.y < 0) n = fois(n, -1);
-    const genou = plus(milieu, fois(n, h));
-    return { pied, controle: moins(fois(genou, 2), milieu) };
+    return { pied, genou: plus(milieu, fois(n, h)) };
   }
 
   // ─── Dessin ───────────────────────────────────────────────────────
@@ -488,10 +491,12 @@ export class Tarente {
     for (const p of this.pattes) {
       const r = this.repereA(p.avant ? S_EPAULES : S_HANCHES);
       const racine = this.racine(p);
-      const { pied, controle: c } = this.articulation(p, racine, r);
+      const { pied, genou } = this.articulation(p, racine, r);
+      // Deux segments droits (bras et avant-bras, cuisse et jambe) : une vraie articulation,
+      // pas une courbe molle.
+      p.trait.setAttribute('d', `M${f(racine.x)} ${f(racine.y)}L${f(genou.x)} ${f(genou.y)}L${f(pied.x)} ${f(pied.y)}`);
       // L'avant part du milieu des épaules : c'est la barre du T du logo.
-      const debut = p.avant ? `M${f(r.o.x)} ${f(r.o.y)}L${f(racine.x)} ${f(racine.y)}` : `M${f(racine.x)} ${f(racine.y)}`;
-      p.trait.setAttribute('d', `${debut}Q${f(c.x)} ${f(c.y)} ${f(pied.x)} ${f(pied.y)}`);
+      p.barre?.setAttribute('d', `M${f(r.o.x)} ${f(r.o.y)}L${f(racine.x)} ${f(racine.y)}`);
 
       const rp = repere(pied, direction(p.angle));
       const rayon = (p.avant ? 3.2 : 2.8) * E;

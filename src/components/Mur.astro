@@ -21,6 +21,16 @@ interface Props {
 }
 const { projets, equipe } = Astro.props;
 
+// Faisceaux : six couches, de la plus large (pâle) à la plus étroite, pour des bords doux.
+// h/H : demi-largeurs du faisceau du haut (près de l'applique / au loin), b/B : pareil vers le bas.
+const FONDU = Array.from({ length: 6 }, (_, i) => ({
+  h: 16 - i * 1.4,
+  H: 86 - i * 7,
+  b: 21 - i * 2,
+  B: 152 - i * 10,
+  o: 0.2,
+}));
+
 // ─── Pierres : un motif de 480 × 300 px qui se répète ───
 const L = 480;
 const H = 300;
@@ -36,7 +46,7 @@ while (y < H) {
   let x = -Math.round(alea() * 50);
   while (x < L) {
     const w = 70 + Math.round(alea() * 90);
-    pierres.push({ x: Math.max(0, x) + 3, y: y + 3, w: Math.min(L, x + w) - Math.max(0, x) - 6, h: h - 6, teinte: alea() });
+    if (Math.min(L, x + w) - Math.max(0, x) > 20) pierres.push({ x: Math.max(0, x) + 3, y: y + 3, w: Math.min(L, x + w) - Math.max(0, x) - 6, h: h - 6, teinte: alea() });
     x += w;
   }
   y += h;
@@ -82,12 +92,13 @@ while (y < H) {
               <stop offset="0" class={`stop-${a}`} stop-opacity="0.8" />
               <stop offset="1" class={`stop-${a}`} stop-opacity="0" />
             </linearGradient>
+            <radialGradient id={`flaque-${a}`}>
+              <stop offset="0" class={`stop-${a}`} stop-opacity="0.55" />
+              <stop offset="1" class={`stop-${a}`} stop-opacity="0" />
+            </radialGradient>
           </>
         ))
       }
-      <filter id="flou-faisceau" x="-30%" y="-10%" width="160%" height="120%">
-        <feGaussianBlur stdDeviation="9" />
-      </filter>
     </defs>
     <rect width="100%" height="100%" fill="url(#pierres)"></rect>
     <rect width="100%" height="100%" fill="url(#halo-enseigne)"></rect>
@@ -133,10 +144,16 @@ while (y < H) {
           data-equipe={p.data.equipe.map((r) => r.id).join(' ')}
         >
           <svg class="lumiere" viewBox="-160 -140 320 480" width="320" height="480" aria-hidden="true" focusable="false">
-            <g filter="url(#flou-faisceau)">
-              <path class="faisceau-haut" d="M-12 -30 L12 -30 L70 -135 L-70 -135 Z" fill={`url(#faisceau-haut-${p.data.ambiance})`} />
-              <path d="M-15 0 L15 0 L130 330 L-130 330 Z" fill={`url(#faisceau-bas-${p.data.ambiance})`} />
-              <ellipse class="flaque" cx="0" cy="8" rx="28" ry="12" />
+            <g>
+              {/* Bords adoucis par des faisceaux superposés, de plus en plus larges et transparents
+                  (un vrai flou SVG coûtait plusieurs secondes de calcul sur mobile). */}
+              {FONDU.map((f) => (
+                <path class="faisceau-haut" opacity={f.o} d={`M${-f.h} -30 L${f.h} -30 L${f.H} -135 L${-f.H} -135 Z`} fill={`url(#faisceau-haut-${p.data.ambiance})`} />
+              ))}
+              {FONDU.map((f) => (
+                <path opacity={f.o} d={`M${-f.b} 0 L${f.b} 0 L${f.B} 330 L${-f.B} 330 Z`} fill={`url(#faisceau-bas-${p.data.ambiance})`} />
+              ))}
+              <ellipse cx="0" cy="8" rx="44" ry="20" fill={`url(#flaque-${p.data.ambiance})`} />
             </g>
           </svg>
           <button
@@ -156,7 +173,7 @@ while (y < H) {
           <span class="plaque" aria-hidden="true">{p.data.titre}</span>
           <Empreinte class="empreinte-visite" width="16" height="16" aria-hidden="true" />
           {Array.from({ length: PAPILLONS[p.data.maturite] ?? 0 }, (_, i) => (
-            <span class="papillon" aria-hidden="true" style={`--i:${i}; --d:${(2.1 + ((p.data.numero.charCodeAt(6) + i * 7) % 9) / 10).toFixed(1)}s`}>
+            <span class="papillon" aria-hidden="true" style={`--i:${i}; --c:${i % 2 ? 1 : -1}; --d:${(2.1 + ((p.data.numero.charCodeAt(6) + i * 7) % 9) / 10).toFixed(1)}s`}>
               <svg viewBox="-8 -8 16 16" width="14" height="14">
                 <g class="ailes">
                   <path d="M0 -1 C-6 -7 -8 -1 -7 3 C-5 5 -2 3 0 1 Z" />
@@ -183,7 +200,7 @@ while (y < H) {
 
 <script>
   import { demarrerMur } from '../mur/mur';
-  import { brancherBascule, vueActuelle } from '../mur/vue';
+  import { brancherBascule, brancherTheme, vueActuelle } from '../mur/vue';
 
   const mur = document.getElementById('mur');
   let demarre = false;
@@ -195,6 +212,7 @@ while (y < H) {
   };
   document.querySelectorAll<HTMLElement>('[data-avec-js]').forEach((el) => (el.hidden = false));
   brancherBascule([...document.querySelectorAll<HTMLButtonElement>('[data-bascule]')], lancer);
+  brancherTheme(document.querySelector<HTMLButtonElement>('[data-theme-bouton]'));
   lancer();
 </script>
 
@@ -225,6 +243,64 @@ while (y < H) {
   }
   .ombre {
     stop-color: var(--surface);
+  }
+
+  /* ─── En plein jour : façade au soleil, lampes éteintes, la tarente fait la sieste ─── */
+  :global(html[data-theme='jour']) .mur {
+    background: color-mix(in srgb, var(--surface) 92%, var(--corail));
+  }
+  :global(html[data-theme='jour']) .pierre {
+    fill: var(--surface);
+  }
+  :global(html[data-theme='jour']) :is(.halo, .ombre) {
+    stop-opacity: 0;
+  }
+  /* Le néon est éteint : le lockup reste lisible, sans lueur. */
+  :global(html[data-theme='jour']) .neon {
+    color: var(--lime-ink);
+    filter: none;
+  }
+  /* Pas de lumière ni de papillons de nuit en plein jour. */
+  :global(html[data-theme='jour']) :is(.lumiere, .papillon) {
+    display: none;
+  }
+  :global(html[data-theme='jour']) .scene :global(.tarente) {
+    filter: drop-shadow(1px 2px 0 color-mix(in srgb, var(--ink) 30%, transparent));
+  }
+  .scene :global(.sieste) {
+    position: absolute;
+    z-index: 2;
+    left: var(--x);
+    top: var(--y);
+    display: flex;
+    gap: 2px;
+    color: var(--ink-muted);
+    font-family: var(--font-display);
+    font-weight: 700;
+    pointer-events: none;
+  }
+  .scene :global(.sieste span:nth-child(2)) {
+    font-size: 1.2em;
+    translate: 0 -8px;
+  }
+  .scene :global(.sieste span:nth-child(3)) {
+    font-size: 1.45em;
+    translate: 0 -18px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .scene :global(.sieste span) {
+      animation: ronfle 2.4s ease-in-out infinite;
+    }
+    .scene :global(.sieste span:nth-child(2)) {
+      animation-delay: 0.4s;
+    }
+    .scene :global(.sieste span:nth-child(3)) {
+      animation-delay: 0.8s;
+    }
+  }
+  @keyframes ronfle {
+    0%, 100% { opacity: 0.15; }
+    50% { opacity: 1; }
   }
 
   /* ─── L'enseigne néon ─── */
@@ -270,6 +346,13 @@ while (y < H) {
   .signature {
     margin: 0;
     color: var(--ink-muted);
+  }
+  @media (max-width: 40rem) {
+    /* Sur mobile, la barre et le carnet occupent le haut : l'enseigne descend d'un cran. */
+    .enseigne {
+      top: 152px;
+      padding: var(--space-4) var(--space-6);
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -404,10 +487,6 @@ while (y < H) {
     pointer-events: none;
     overflow: visible;
   }
-  .flaque {
-    fill: var(--amb);
-    opacity: 0.45;
-  }
   @media (prefers-reduced-motion: no-preference) {
     /* Mue : la lumière scintille doucement. */
     .lampe[data-maturite='mue'] :is(.lumiere, .fente) {
@@ -446,6 +525,17 @@ while (y < H) {
   .fente {
     fill: color-mix(in srgb, var(--amb) var(--eclat), var(--surface-raised));
     filter: drop-shadow(0 0 3px var(--amb));
+  }
+  /* En plein jour, les appliques sont des boîtiers de métal sombre, éteints. */
+  :global(html[data-theme='jour']) .boitier {
+    fill: color-mix(in srgb, var(--ink) 80%, var(--surface));
+    stroke: var(--ink);
+  }
+  :global(html[data-theme='jour']) .reflet {
+    fill: color-mix(in srgb, var(--ink) 65%, var(--surface));
+  }
+  :global(html[data-theme='jour']) .fente {
+    filter: none;
   }
   .lampe[data-maturite='sommeil'] .fente {
     fill: var(--line);
@@ -562,6 +652,13 @@ while (y < H) {
   }
 
   /* ─── La lune (touche-la quatre fois…) ─── */
+  /* Le jour, la lune devient un soleil (même place, même clin d'œil caché). */
+  :global(html[data-theme='jour']) .lune {
+    rotate: 0deg;
+    background: color-mix(in srgb, var(--lime) 50%, var(--corail));
+    box-shadow: 0 0 28px color-mix(in srgb, var(--corail) 45%, transparent);
+    opacity: 1;
+  }
   .lune {
     position: absolute;
     z-index: 2;
@@ -575,6 +672,15 @@ while (y < H) {
     rotate: -20deg;
     opacity: 0.85;
   }
+  @media (max-width: 40rem) {
+    .lune {
+      top: 72px;
+      left: auto;
+      right: 28px;
+      width: 36px;
+      height: 36px;
+    }
+  }
   .mur:not([data-actif]) .lune {
     pointer-events: none;
   }
@@ -583,8 +689,9 @@ while (y < H) {
   .papillon {
     position: absolute;
     z-index: 2;
-    left: calc(50% - 7px);
-    top: calc(56px + var(--i) * 10px);
+    /* Autour du boîtier, un coup à gauche, un coup à droite (--c), jamais sur la plaque. */
+    left: calc(50% - 7px + var(--c) * 34px);
+    top: calc(4px + var(--i) * 6px);
     color: var(--ink);
     opacity: 0.85;
     pointer-events: none;
@@ -703,6 +810,13 @@ while (y < H) {
   }
   .mur[data-actif] .carnet {
     display: grid;
+  }
+  @media (max-width: 40rem) {
+    /* Sur mobile, sous la barre de boutons. */
+    .carnet {
+      top: 64px;
+      left: 12px;
+    }
   }
   .carnet p {
     margin: 0;
