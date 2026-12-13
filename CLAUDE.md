@@ -52,7 +52,7 @@ Le mur se **génère tout seul** à partir des fichiers de projets : les lampes 
 
 Elle reste légère : elle donne envie d'explorer, mais ne bloque jamais l'accès au contenu.
 
-- **Carnet de chasse** : un petit compteur discret, « Papillons attrapés : 3 / 7 ». Chaque projet ouvert compte. La progression est mémorisée dans le navigateur (`localStorage`), et un lien permet de la remettre à zéro.
+- **Mémoire des visites** (pas de compteur affiché, pour l'immersion) : chaque projet ouvert compte. La progression est mémorisée dans le navigateur (`localStorage`), se voit à l'empreinte laissée au pied des lampes visitées, et un bouton discret du pied de page la remet à zéro.
 - **Insectes guides (nudges)** : des insectes (papillons de nuit, moucherons) viennent voleter près de la tarente puis filent vers une zone encore inexplorée (lampe pas encore visitée, colonie, « Rejoins la colonie »). Ils donnent envie d'y aller sans jamais y forcer : la tarente ne les suit que si le visiteur la guide. Ils se raréfient quand tout a été vu, et disparaissent en mouvement réduit.
 - **Trace** : la tarente laisse des empreintes (le motif de la charte) qui s'estompent derrière elle. Les lampes déjà visitées gardent une petite empreinte à leur pied.
 - **Tout attrapé** : une petite récompense quand tous les projets ont été vus. La tarente fait une sortie, puis un message au ton de la marque invite à rejoindre la colonie.

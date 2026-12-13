@@ -132,10 +132,6 @@ while (y < H) {
 
   <div class="scene" data-scene></div>
 
-  <div class="carnet">
-    <p><span class="label">Carnet de chasse</span> Papillons attrapés : <strong data-carnet-compte>0</strong> / {projets.length}</p>
-    <button type="button" class="raz" data-carnet-raz>Remettre à zéro</button>
-  </div>
 
   <div class="message" data-message role="status" hidden>
     <p data-message-texte></p>
@@ -444,9 +440,9 @@ while (y < H) {
     }
   }
   @media (max-width: 40rem) {
-    /* Sur mobile, la barre et le carnet occupent le haut : l'enseigne descend d'un cran. */
+    /* Sur mobile, l'enseigne laisse la place à la lune. */
     .enseigne {
-      top: 96px;
+      top: 72px;
       padding: var(--space-4) var(--space-6);
     }
   }
@@ -975,57 +971,6 @@ while (y < H) {
   }
   .mur :global(.moucheron .aile) {
     opacity: 0.6;
-  }
-
-  /* ─── Carnet de chasse ─── */
-  .carnet {
-    position: absolute;
-    z-index: 3;
-    top: var(--space-4);
-    left: var(--space-4);
-    display: none;
-    gap: 0;
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    font-size: 0.8125rem;
-    line-height: 1.25rem;
-  }
-  .mur[data-actif] .carnet {
-    display: grid;
-  }
-  @media (max-width: 40rem) {
-    /* Sur mobile, sous la barre de boutons. */
-    .carnet {
-      top: 12px;
-      left: 12px;
-    }
-  }
-  .carnet p {
-    margin: 0;
-    color: var(--ink-muted);
-  }
-  .carnet .label {
-    display: block;
-    color: var(--lime-ink);
-  }
-  .carnet strong {
-    color: var(--ink);
-  }
-  .raz {
-    justify-self: start;
-    min-height: 24px;
-    padding: 0;
-    background: none;
-    border: 0;
-    font: inherit;
-    color: var(--ink-muted);
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-    cursor: pointer;
-  }
-  .raz:hover {
-    color: var(--ink);
   }
 
   /* ─── Petits messages (récompense, œuf de Pâques) ─── */

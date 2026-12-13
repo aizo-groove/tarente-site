@@ -6,7 +6,7 @@
  * - Tab : on passe de lampe en lampe, la tarente suit le focus. Entrée ouvre la fiche.
  * - Clic sur une lampe : elle y court, et la fiche s'ouvre quand elle arrive dessous.
  * - Mouvement réduit demandé par le système : elle se téléporte au lieu de courir.
- * - Le jeu (papillons, carnet, empreintes, récompense, œuf de Pâques) est dans jeu.ts,
+ * - Le jeu (papillons, mémoire des visites, empreintes, récompense, œuf de Pâques) est dans jeu.ts,
  *   les insectes guides dans insectes.ts.
  *
  * - Thème Jour : lampes éteintes, et la tarente fait la sieste dès qu'on la laisse tranquille.
@@ -98,7 +98,7 @@ export function demarrerMur(mur: HTMLElement) {
     const hautLampes = Math.min(haut, hauteur * 0.35);
     lampes = placerLampes(lampes, largeur, hauteur, hautLampes, interdits);
     // Puis la colonie, dans les coins d'ombre qui restent.
-    const coins = [rectDans(mur.querySelector('.carnet')), rectDans(mur.querySelector('.lune'))];
+    const coins = [rectDans(mur.querySelector('.lune'))];
     colonie.placer(
       largeur,
       hautLampes - 20,

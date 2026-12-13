@@ -124,6 +124,8 @@ const mailtoProjet = `mailto:${SITE.courriel}?subject=${encodeURIComponent('Un p
       }
     </ul>
     <p>Site sans cookie. 🦎</p>
+    <!-- Affiché seulement quand le mur tourne (voir src/mur/jeu.ts). -->
+    <button type="button" class="raz" data-carnet-raz hidden>Remettre les papillons sur le mur</button>
   </footer>
 </Base>
 
@@ -236,6 +238,20 @@ const mailtoProjet = `mailto:${SITE.courriel}?subject=${encodeURIComponent('Un p
   }
   .pied p {
     margin: 0;
+  }
+  .raz {
+    min-height: 24px;
+    padding: 0;
+    background: none;
+    border: 0;
+    font: inherit;
+    color: var(--ink-muted);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+  .raz:hover {
+    color: var(--ink);
   }
   .pied ul {
     display: flex;

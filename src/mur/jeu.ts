@@ -1,7 +1,9 @@
 /**
  * La couche de jeu, légère : elle donne envie d'explorer sans jamais bloquer le contenu.
  *
- * - Carnet de chasse : « Papillons attrapés : 3 / 7 ». Chaque projet ouvert compte une fois.
+ * - Mémoire des visites : chaque projet ouvert compte une fois (rien d'affiché : une empreinte
+ *   au pied des lampes visitées, et la récompense quand tout a été vu). Mémorisée dans le
+ *   navigateur ; un bouton du pied de page la remet à zéro.
  *   Mémorisé dans le navigateur (localStorage), avec un bouton pour remettre à zéro.
  * - Papillons : quand la tarente arrive sous une lampe, elle en happe un.
  * - Traces : ses pattes arrière laissent des empreintes qui s'estompent (5 au plus, comme le veut la charte).
@@ -64,8 +66,7 @@ export function creerJeu({ mur, lampes, svg, sortie }: Options) {
   boite.querySelector('[data-message-fermer]')!.addEventListener('click', () => (boite.hidden = true));
   lien.addEventListener('click', () => (boite.hidden = true));
 
-  // ─── Carnet de chasse ─────────────────────────────────────────────
-  const compte = mur.querySelector<HTMLElement>('[data-carnet-compte]')!;
+  // ─── Mémoire des visites ──────────────────────────────────────────
   const lire = (): Set<string> => {
     try {
       return new Set(JSON.parse(localStorage.getItem(CLE_CARNET) ?? '[]'));
@@ -85,21 +86,27 @@ export function creerJeu({ mur, lampes, svg, sortie }: Options) {
   let vus = new Set([...lire()].filter((id) => ids().has(id)));
 
   const afficherCarnet = () => {
-    compte.textContent = String(vus.size);
     for (const l of lampes()) l.el.classList.toggle('visitee', vus.has(l.id));
   };
   afficherCarnet();
 
-  mur.querySelector('[data-carnet-raz]')!.addEventListener('click', () => {
-    vus = new Set();
-    ecrire(vus);
-    afficherCarnet();
-    message('Carnet remis à zéro. Les papillons sont revenus.');
-    for (const p of mur.querySelectorAll<HTMLElement>('.papillon.attrape')) {
-      p.classList.remove('attrape');
-      p.hidden = false;
-    }
-  });
+  // Le bouton du pied de page : tout recommencer.
+  const raz = document.querySelector<HTMLButtonElement>('[data-carnet-raz]');
+  if (raz) {
+    const libelle = raz.textContent;
+    raz.hidden = false;
+    raz.addEventListener('click', () => {
+      vus = new Set();
+      ecrire(vus);
+      afficherCarnet();
+      for (const p of mur.querySelectorAll<HTMLElement>('.papillon.attrape')) {
+        p.classList.remove('attrape');
+        p.hidden = false;
+      }
+      raz.textContent = 'C\'est fait : les papillons sont revenus.';
+      window.setTimeout(() => (raz.textContent = libelle), 4000);
+    });
+  }
 
   function projetVu(lampe: Lampe) {
     if (vus.has(lampe.id)) return;
@@ -151,7 +158,7 @@ export function creerJeu({ mur, lampes, svg, sortie }: Options) {
     void neon?.offsetWidth; // relance l'animation
     neon?.classList.add('rallume');
     message(
-      `Les ${ids().size} papillons sont dans le carnet : tu as fait le tour du mur. Il ne te manque plus qu'une chose, ta place dans la colonie.`,
+      `Les ${ids().size} papillons sont attrapés : tu as fait le tour du mur. Il ne te manque plus qu'une chose, ta place dans la colonie.`,
       { lien: { label: 'Rejoins la colonie', href: '#rejoindre' }, reste: true },
     );
   }
