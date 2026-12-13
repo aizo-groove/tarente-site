@@ -171,13 +171,13 @@ const corps = interieur.replace(tete, '');
     color: var(--ink-muted);
   }
   /* Dans le logo, la tête et le bout des doigts n'ont pas de contour : on leur en donne un. */
-  .place-libre path[fill-rule],
-  .place-libre circle {
+  .place-libre :global(path[fill-rule]),
+  .place-libre :global(circle) {
     stroke: currentColor;
     stroke-width: 2.5;
     stroke-dasharray: 5 4;
   }
-  .place-libre circle {
+  .place-libre :global(circle) {
     stroke-width: 1.5;
     stroke-dasharray: none;
   }
