@@ -48,13 +48,17 @@ const S_FIN_CORPS = 57;
 const S_BOUT_QUEUE = 104;
 const LONGUEUR_TRACE = (S_BOUT_QUEUE + 10) * E;
 
-/** Morceaux du corps et de la queue : [début, fin, épaisseur]. */
-const TRONCONS: [number, number, number][] = [
-  [4, S_FIN_CORPS, 15],
-  [S_FIN_CORPS - 2, 74, 11],
-  [72, 90, 7.5],
-  [88, S_BOUT_QUEUE, 4.5],
-];
+/**
+ * Épaisseur du corps et de la queue à `s` unités derrière la tête : celle du logo (15) jusqu'aux
+ * hanches, puis la queue s'affine en douceur jusqu'à sa pointe.
+ */
+const EPAISSEUR_CORPS = 15;
+const EPAISSEUR_POINTE = 3.5;
+function epaisseur(s: number): number {
+  if (s <= S_FIN_CORPS) return EPAISSEUR_CORPS;
+  const t = Math.min(1, (s - S_FIN_CORPS) / (S_BOUT_QUEUE - S_FIN_CORPS));
+  return EPAISSEUR_POINTE + (EPAISSEUR_CORPS - EPAISSEUR_POINTE) * Math.pow(1 - t, 1.3);
+}
 
 /** La tête du logo : ovale et deux yeux (évidés), centrée sur (60, 29). */
 const TETE_D =
@@ -117,7 +121,8 @@ export class Tarente {
   /** Appelé chaque fois qu'un pied se pose (pour laisser des empreintes). */
   quandPose?: (pied: Pt, angle: number, avant: boolean) => void;
 
-  private corps: SVGPathElement[] = [];
+  /** Le corps et la queue, d'un seul tenant : une silhouette pleine qui s'affine. */
+  private corps: SVGPathElement;
   private tete: SVGPathElement;
 
   constructor(calque: SVGGElement, depart: Pt, cap = -Math.PI / 2) {
@@ -156,12 +161,8 @@ export class Tarente {
       if (p.barre) calque.append(p.barre);
       this.pattes.push(p);
     }
-    for (const [, , epaisseur] of TRONCONS) {
-      const el = chemin('trait');
-      el.setAttribute('stroke-width', f(epaisseur * E));
-      calque.append(el);
-      this.corps.push(el);
-    }
+    this.corps = chemin('plein');
+    calque.append(this.corps);
     this.tete = chemin('plein');
     this.tete.setAttribute('d', TETE_D);
     this.tete.setAttribute('fill-rule', 'evenodd');
@@ -478,14 +479,28 @@ export class Tarente {
 
   private dessiner() {
     // Corps et queue.
-    TRONCONS.forEach(([debut, fin], i) => {
-      let d = '';
-      for (let s = debut; s <= fin + 0.01; s += 3) {
-        const p = this.repereA(Math.min(s, fin)).o;
-        d += `${d ? 'L' : 'M'}${f(p.x)} ${f(p.y)}`;
+    // Corps et queue : on longe la colonne d'un côté, on fait le tour de la pointe, et on revient
+    // de l'autre côté, avec à chaque point l'épaisseur voulue.
+    const gauche: Pt[] = [];
+    const droite: Pt[] = [];
+    let bout: Repere | null = null;
+    for (let s = 4; s <= S_BOUT_QUEUE + 0.01; s += 2.5) {
+      const r = this.repereA(Math.min(s, S_BOUT_QUEUE));
+      const demi = (epaisseur(s) / 2) * E;
+      gauche.push(plus(r.o, fois(r.droite, -demi)));
+      droite.push(plus(r.o, fois(r.droite, demi)));
+      bout = r;
+    }
+    // Pointe arrondie : un demi-cercle vers l'arrière.
+    if (bout) {
+      const demi = (EPAISSEUR_POINTE / 2) * E;
+      for (let k = 1; k < 6; k++) {
+        const a = (k / 6) * Math.PI;
+        gauche.push(plus(bout.o, plus(fois(bout.droite, -demi * Math.cos(a)), fois(bout.avant, -demi * Math.sin(a)))));
       }
-      this.corps[i].setAttribute('d', d);
-    });
+    }
+    const contour = [...gauche, ...droite.reverse()];
+    this.corps.setAttribute('d', `M${contour.map((p) => `${f(p.x)} ${f(p.y)}`).join('L')}Z`);
 
     // Pattes et doigts.
     for (const p of this.pattes) {
