@@ -142,6 +142,18 @@ Une légende de l'échelle est accessible depuis la liste ; sur le mur, chaque f
 - **Pied de page** : « Tarente — association loi 1901 », numéro RNA (constante à compléter), liens réseaux, « Site sans cookie ».
 - Métadonnées de partage (Open Graph) avec une image du mur, et favicon tiré de `tarente-mark.svg`.
 
+## Pour plus tard : quand le mur sera plein
+
+Ce n'est pas à faire tout de suite : on le lance quand les projets ne tiennent plus confortablement sur un écran (vers 12 à 15 lampes).
+
+- **Un mur plus grand que l'écran, avec une caméra** : le mur s'étend (en largeur et en hauteur) et la vue suit la tarente. C'est le mur qui défile, la tarente reste à peu près au centre. La caméra suit avec un léger retard et s'arrête net en même temps qu'elle. En mouvement réduit, elle saute d'un coup.
+- **Des panneaux de direction** façon plaques de rue, posés aux carrefours du mur (« ↑ Rue des Jeux », « Impasse des Clips → »). Ils renvoient vers des **quartiers** et, au clic, la tarente y court.
+- **Ce que ça change dans la charte** : aujourd'hui la règle est « pas de catégories de projets ». Les quartiers en seraient une forme douce, à valider avec la charte (`brand/charte.md`, section positionnement). Il faudrait alors :
+  - un champ facultatif `quartier` dans les fichiers de projet, avec une liste de quartiers éditable dans un fichier texte ;
+  - un placement des lampes qui regroupe chaque quartier, toujours déterministe ;
+  - un filtre par quartier dans la vue liste.
+- **Ce qui ne bouge pas** : la vue liste reste complète et la navigation au clavier saute de lampe en lampe. La caméra suit simplement le focus.
+
 ## Façon de travailler
 
 Procède par étapes. **Montre-moi chaque étape en local (`npm run dev`) avant de passer à la suivante.**
